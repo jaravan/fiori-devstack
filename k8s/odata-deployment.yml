@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: odata-server
+  labels:
+    app: odata-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: odata-server
+  template:
+    metadata:
+      labels:
+        app: odata-server
+    spec:
+      containers:
+        - name: odata-server
+          image: odata-server:1.0.0
+          # Get the image only locally (Docker Desktop / minikube / kind) by default
+          # Update accordingly when pushed in an image registry
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 3000
+          env:
+            - name: PORT
+              value: "3000"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 3000
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
