@@ -1,7 +1,18 @@
-.PHONY: start-odata dev-odata
+.PHONY: start-odata dev-odata start-compose stop-compose
+
+PORT ?= 3000
+SERVICE_NAME ?= PurchaseOrderSrv
 
 start-odata:
 	cd odata-server && yarn run start
 
 dev-odata:
-	cd odata-server && yarn run dev	
+	cd odata-server && yarn run dev
+
+start-compose:
+	docker compose up -d --build --wait
+	@echo "odata:    http://localhost:$(PORT)/odata/v2/$(SERVICE_NAME)"
+	@echo "odata v4: http://localhost:$(PORT)/odata/v4/$(SERVICE_NAME)"
+
+stop-compose:
+	docker compose down
