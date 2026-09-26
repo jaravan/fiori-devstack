@@ -1,10 +1,13 @@
-.PHONY: start-odata dev-odata start-compose stop-compose
+.PHONY: start-odata start-poapp dev-odata start-compose stop-compose start-poapp
 
 PORT ?= 3000
 SERVICE_NAME ?= PurchaseOrderSrv
 
 start-odata:
 	cd odata-server && yarn run start
+
+start-poapp:
+	cd frontend/poapp && yarn run start
 
 dev-odata:
 	cd odata-server && yarn run dev
