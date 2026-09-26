@@ -20,3 +20,19 @@ services:
       retries: 5
       start_period: 5s
     restart: unless-stopped
+  po-fiori-app:
+    build: ./frontend/poapp
+    image: po-fiori-app:1.0.0
+    # nginx serves the built app and proxies /odata/ to po-odata-server:3000, /resources/ to the UI5 CDN
+    ports:
+      - "8080:8080"
+    depends_on:
+      po-odata-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
