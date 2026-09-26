@@ -1,7 +1,7 @@
 services:
-  odata-server:
+  po-odata-server:
     build: ./odata-server
-    image: odata-server:1.0.0
+    image: po-odata-server:1.0.0
     # The service name is the DNS name nginx proxies /odata/ to. nginx.conf names port 3000 explicitly,
     # which is what the container already listens on. One container serves both flavours of the same model:
     #   /odata/v2/PurchaseOrderSrv/  (what the Fiori Elements V2 frontend talks to)

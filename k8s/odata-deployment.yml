@@ -1,22 +1,22 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: odata-server
+  name: po-odata-server
   labels:
-    app: odata-server
+    app: po-odata-server
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: odata-server
+      app: po-odata-server
   template:
     metadata:
       labels:
-        app: odata-server
+        app: po-odata-server
     spec:
       containers:
-        - name: odata-server
-          image: odata-server:1.0.0
+        - name: po-odata-server
+          image: po-odata-server:1.0.0
           # Get the image only locally (Docker Desktop / minikube / kind) by default
           # Update accordingly when pushed in an image registry
           imagePullPolicy: Never
