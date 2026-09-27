@@ -1,0 +1,43 @@
+name: e2e
+
+# Starts the compose stack with the same command used locally and runs both apps' OPA
+# tests against its containers.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "img/**"
+  pull_request:
+    paths-ignore:
+      - "**.md"
+      - "img/**"
+
+permissions:
+  contents: read
+
+jobs:
+  opa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: make start-compose
+
+      # Opens the test pages the app containers serve (V2 on 8080, V4 on 8081) and fails
+      # the job on a failing test
+      - run: >-
+          npx --yes ui5-test-runner@5.14.1 --ci
+          --url http://localhost:8080/test/integration/opaTests.qunit.html
+          --url http://localhost:8081/test/integration/opaTests.qunit.html
+
+      - if: failure()
+        run: docker compose logs
+
+      - if: always()
+        run: docker compose down

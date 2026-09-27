@@ -37,6 +37,12 @@ make start-compose   # or: docker compose up -d --build --wait
 
 Stop it with `make stop-compose` (or `docker compose down`).
 
+CI starts the stack with `make start-compose` and runs both apps' OPA tests against it on every push ([e2e.yml](.github/workflows/e2e.yml)). To run them locally:
+
+```sh
+npx ui5-test-runner@5.14.1 --url http://localhost:8080/test/integration/opaTests.qunit.html --url http://localhost:8081/test/integration/opaTests.qunit.html
+```
+
 ## Use your own service
 
 Add a folder under `models/`:

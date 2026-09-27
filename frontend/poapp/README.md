@@ -19,3 +19,4 @@ In Docker Compose and Kubernetes the app is served from `dist/` by nginx instead
 - [webapp/manifest.json](webapp/manifest.json) - data source, routing, and `minUI5Version`
 - [webapp/annotations/annotation.xml](webapp/annotations/annotation.xml) - the UI: list columns, filters, header, and Object Page sections
 - [nginx.conf](nginx.conf) - `/odata/` proxy and the UI5 CDN version; keep that version in sync with `minUI5Version`
+- [webapp/test/integration](webapp/test/integration/) - OPA journey: start the app, search, open a purchase order (run by CI against the container)
