@@ -37,6 +37,31 @@ make start-compose   # or: docker compose up -d --build --wait
 
 Stop it with `make stop-compose` (or `docker compose down`).
 
+## Use your own service
+
+Add a folder under `models/`:
+
+```
+models/YourSrv/
+  metadata.xml         # the service's $metadata, V2 or V4
+  data/                # optional, one file per entity set
+    YourEntitySet.csv  # header row, ; or , separated (JSON also works)
+```
+
+The folder name is the service name: `/odata/v2/YourSrv/` and `/odata/v4/YourSrv/`. Entity sets without a data file start empty.
+
+```sh
+# Docker Compose
+MODEL=YourSrv docker compose up -d --wait po-odata-server
+
+# Kubernetes (builds the model into an image, so there is no size limit)
+make k8s-deploy MODEL=YourSrv
+```
+
+The Fiori apps in this repo are built for `PurchaseOrderSrv`. With another model, call the OData endpoints directly or point your own app at them.
+
+Navigations the server can't join are disabled and logged at startup, and the rest of the service still works. For large models, raise the memory limit: `kubectl set resources deployment/po-odata-server --limits=memory=2Gi`. File naming and supported features are in the [odata-server README](odata-server/README.md).
+
 ## Components
 
 - [odata-server](odata-server/README.md) - the mock OData V2/V4 server
@@ -56,7 +81,7 @@ Manifests are in [k8s/](k8s/): a Deployment and a Service each for the OData ser
 - [Docker](https://docs.docker.com/get-started/get-docker/) with [Compose](https://docs.docker.com/compose/install/) (bundled with Docker Desktop for Mac/Windows, or as a separate plugin on plain Docker Engine)
 
 > [!TIP]
-> `make k8s-deploy` does steps 1 and 2 for the cluster your current `kubectl` context points at (minikube, kind, or Docker Desktop), and `make k8s-undeploy` does step 4. The steps below are what they run.
+> `make k8s-deploy` does steps 1 and 2 for the cluster your current `kubectl` context points at (minikube, kind, or Docker Desktop), and `make k8s-clean` does step 4. The steps below are what they run.
 
 ### 1. Build
 
