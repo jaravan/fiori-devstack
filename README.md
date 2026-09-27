@@ -27,7 +27,29 @@ docker compose build
 ```
 
 - **Docker Desktop Kubernetes**: nothing further to do - it shares the same Docker daemon you just built into.
-- **minikube**: either build inside minikube's daemon (`eval $(minikube docker-env)` before the build), or load the images you already built: `minikube image load po-odata-server:1.0.0 po-fiori-app:1.0.0`.
+- **minikube**: use one of these options:
+  - Build straight into minikube's Docker daemon:
+
+    ```sh
+    eval $(minikube docker-env)
+    docker compose build
+    ```
+
+  - Load the images you already built:
+
+    ```sh
+    minikube image load po-odata-server:1.0.0 po-fiori-app:1.0.0
+    ```
+
+  - If `minikube image load` fails with `blob sha256:... not found` (Docker's containerd image store), stream each image in instead:
+
+    ```sh
+    docker save po-odata-server:1.0.0 | minikube ssh --native-ssh=false 'docker load'
+    docker save po-fiori-app:1.0.0    | minikube ssh --native-ssh=false 'docker load'
+    ```
+
+  Check that both images are there with `minikube image ls | grep po-`.
+
 - **kind**: load the images into the cluster's nodes: `kind load docker-image po-odata-server:1.0.0 po-fiori-app:1.0.0`.
 
 ### 2. Deploy
