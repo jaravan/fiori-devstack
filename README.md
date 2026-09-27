@@ -56,6 +56,8 @@ models/YourSrv/
 
 The folder name is the service name: `/odata/v2/YourSrv/` and `/odata/v4/YourSrv/`. Entity sets without a data file start empty.
 
+`models/` has two examples: [PurchaseOrderSrv](models/PurchaseOrderSrv/) (a V2 document, used by the Fiori apps) and [Northwind](models/Northwind/) (a V4 document). Try the second one with `MODEL=Northwind`. Northwind: metadata from [OData.org](https://services.odata.org), sample data © Microsoft, MIT License.
+
 ```sh
 # Docker Compose
 MODEL=YourSrv docker compose up -d --wait po-odata-server
