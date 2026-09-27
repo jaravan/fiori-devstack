@@ -1,6 +1,6 @@
 # Fiori on Kubernetes
 
-![make k8s-deploy builds the images and deploys both pods to minikube, a port-forward exposes the app, and the Fiori Elements List Report opens a purchase order served by the in-cluster OData server](img/hero.gif)
+![make k8s-deploy deploys the OData server and both Fiori apps to minikube behind a Gateway; kubectl shows the pods running and the routes for poapp.localhost and poappv4.localhost; the V2 app and then the V4 app open the same purchase order through the Gateway](img/hero.gif)
 
 A standalone Fiori development environment that runs entirely on your machine. Two Fiori Elements apps, one on OData V2 and one on V4, and the single backend that serves both run as containers on Docker Compose or Kubernetes. No SAP system, no BTP account, no VPN.
 
@@ -175,18 +175,18 @@ The URLs are the same as in the [Quick start](#quick-start). Each app also proxi
 - **kind**: only works if the cluster was created with `extraPortMappings`, like [.github/kind-config.yml](.github/kind-config.yml), which CI uses to reach them on 8080/8081
 - **Others**: the node IP plus the node port
 
-**Through a Gateway:** `overlays/gateway` puts one [Gateway API](https://gateway-api.sigs.k8s.io/) entry point in front of everything, routed by hostname. It needs a Gateway API controller; `make k8s-gateway-controller` installs [Envoy Gateway](https://gateway.envoyproxy.io/) once per cluster.
+**Through a Gateway:** `overlays/gateway` puts one [Gateway API](https://gateway-api.sigs.k8s.io/) entry point in front of everything, routed by hostname. It needs a Gateway API controller; `make k8s-gateway-controller` installs [Envoy Gateway](https://gateway.envoyproxy.io/) once per cluster. Envoy Gateway v1.9 needs Kubernetes 1.33 to 1.36 ([compatibility matrix](https://gateway.envoyproxy.io/news/releases/matrix/)); on an older cluster its install fails.
 
 ```sh
 make k8s-gateway-controller
 make k8s-deploy OVERLAY=gateway
 ```
 
-| Hostname            | Goes to                                          |
-| ------------------- | ------------------------------------------------ |
-| `poapp.localhost`   | the V2 app (`/odata` goes to the OData server)   |
-| `poappv4.localhost` | the V4 app (`/odata` goes to the OData server)   |
-| `odata.localhost`   | the OData server                                 |
+| Hostname            | Goes to                                        |
+| ------------------- | ---------------------------------------------- |
+| `poapp.localhost`   | the V2 app (`/odata` goes to the OData server) |
+| `poappv4.localhost` | the V4 app (`/odata` goes to the OData server) |
+| `odata.localhost`   | the OData server                               |
 
 Browsers resolve `*.localhost` to your machine. Envoy serves the Gateway through a `LoadBalancer` Service in `envoy-gateway-system`:
 
