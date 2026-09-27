@@ -42,9 +42,10 @@ spec:
           env:
             - name: PORT
               value: "3000"
-            # The folder name is also the service name: /odata/v2/PurchaseOrderSrv/
+            # The volume holds the one model from the model image; its folder name is the
+            # service name, e.g. /odata/v2/PurchaseOrderSrv/
             - name: MODEL_DIR
-              value: /models/PurchaseOrderSrv
+              value: /models
           volumeMounts:
             - name: models
               mountPath: /models
