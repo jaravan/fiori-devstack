@@ -16,7 +16,7 @@ A standalone Fiori development environment that runs entirely on your machine. T
 Both mock a backend. Neither gives you the whole environment.
 
 - **[fe-mockserver](https://github.com/SAP/open-ux-odata)** is built to run as middleware inside `ui5 serve`, so it mainly serves the app that hosts it. Here the backend is its own container that any app, pipeline, or test can share.
-- **[CAP](https://cap.cloud.sap/)** needs the model written in CDS. Here you use the `metadata.xml` you already have, for example one downloaded from the real Gateway service.
+- **[CAP](https://cap.cloud.sap/)** can mock a service too: `cds import` converts its `metadata.xml` to CDS, and `cds watch` serves it with CSV data. That means setting up a CAP project around it. Here the file is used as it is, in a container with no project and no code, and served as V2 and V4 at once.
 
 For quick UI work inside a single app, the fe-mockserver is still the simpler choice (`yarn start-mock` in [frontend/poapp](frontend/poapp/)).
 
