@@ -2,6 +2,9 @@
 
 A standalone Fiori development environment that runs entirely on your machine. A Fiori Elements app and its OData V2/V4 backend run as containers on Docker Compose or Kubernetes, with the same routing a real landscape has. No SAP system, no BTP account, no VPN.
 
+> [!NOTE]
+> The one external dependency: the app loads UI5 from SAP's CDN (`ui5.sap.com`), so it needs internet access to start.
+
 - **Backend from your metadata.** Point the OData server at a `metadata.xml` and some CSV/JSON files, and it serves them as both V2 and V4.
 - **Production-shaped.** The app runs from its build output behind nginx, not from a dev server, and deploys to Kubernetes behind a single entry point.
 - **Reproducible.** Pinned images and one command to start, so a team, a CI pipeline, or an e2e suite all get the same environment.
