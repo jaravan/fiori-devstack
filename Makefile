@@ -1,4 +1,4 @@
-.PHONY: start-odata start-poapp dev-odata start-compose stop-compose start-poapp
+.PHONY: start-odata start-poapp dev-odata start-compose stop-compose
 
 PORT ?= 3000
 APP_PORT ?= 8080
