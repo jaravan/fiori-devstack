@@ -1,0 +1,273 @@
+<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0">
+    <edmx:Reference Uri="https://sap.github.io/odata-vocabularies/vocabularies/Common.xml">
+        <edmx:Include Namespace="com.sap.vocabularies.Common.v1" Alias="Common"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="https://sap.github.io/odata-vocabularies/vocabularies/UI.xml">
+        <edmx:Include Namespace="com.sap.vocabularies.UI.v1" Alias="UI"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="https://sap.github.io/odata-vocabularies/vocabularies/Communication.xml">
+        <edmx:Include Namespace="com.sap.vocabularies.Communication.v1" Alias="Communication"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="https://oasis-tcs.github.io/odata-vocabularies/vocabularies/Org.OData.Measures.V1.xml">
+        <edmx:Include Namespace="Org.OData.Measures.V1" Alias="Measures"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="/odata/v4/PurchaseOrderSrv/$metadata">
+        <edmx:Include Namespace="com.example.po"/>
+    </edmx:Reference>
+    <edmx:DataServices>
+        <Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="local">
+
+            <!-- ===================== Purchase Order: property labels & semantics ===================== -->
+            <Annotations Target="com.example.po.PurchaseOrder/PurchaseOrderId">
+                <Annotation Term="Common.Label" String="{@i18n&gt;PurchaseOrderId}"/>
+            </Annotations>
+            <Annotations Target="com.example.po.PurchaseOrder/Supplier">
+                <Annotation Term="Common.Label" String="{@i18n&gt;Supplier}"/>
+            </Annotations>
+            <Annotations Target="com.example.po.PurchaseOrder/CompanyCode">
+                <Annotation Term="Common.Label" String="{@i18n&gt;CompanyCode}"/>
+            </Annotations>
+            <Annotations Target="com.example.po.PurchaseOrder/OrderDate">
+                <Annotation Term="Common.Label" String="{@i18n&gt;OrderDate}"/>
+            </Annotations>
+            <Annotations Target="com.example.po.PurchaseOrder/Status">
+                <Annotation Term="Common.Label" String="{@i18n&gt;Status}"/>
+            </Annotations>
+            <Annotations Target="com.example.po.PurchaseOrder/Currency">
+                <Annotation Term="Common.Label" String="{@i18n&gt;Currency}"/>
+                <Annotation Term="Common.IsCurrency" Bool="true"/>
+            </Annotations>
+            <Annotations Target="com.example.po.PurchaseOrder/TotalAmount">
+                <Annotation Term="Common.Label" String="{@i18n&gt;TotalAmount}"/>
+                <Annotation Term="Measures.ISOCurrency" Path="Currency"/>
+            </Annotations>
+
+            <!-- ===================== Purchase Order: List Report & Object Page ===================== -->
+            <Annotations Target="com.example.po.PurchaseOrder">
+                <Annotation Term="UI.HeaderInfo">
+                    <Record Type="UI.HeaderInfoType">
+                        <PropertyValue Property="TypeName" String="{@i18n&gt;PurchaseOrder}"/>
+                        <PropertyValue Property="TypeNamePlural" String="{@i18n&gt;PurchaseOrders}"/>
+                        <PropertyValue Property="Title">
+                            <Record Type="UI.DataField">
+                                <PropertyValue Property="Value" Path="PurchaseOrderId"/>
+                            </Record>
+                        </PropertyValue>
+                        <PropertyValue Property="Description">
+                            <Record Type="UI.DataField">
+                                <PropertyValue Property="Value" Path="Supplier"/>
+                            </Record>
+                        </PropertyValue>
+                    </Record>
+                </Annotation>
+
+                <Annotation Term="UI.SelectionFields">
+                    <Collection>
+                        <PropertyPath>PurchaseOrderId</PropertyPath>
+                        <PropertyPath>Supplier</PropertyPath>
+                        <PropertyPath>CompanyCode</PropertyPath>
+                        <PropertyPath>Status</PropertyPath>
+                        <PropertyPath>OrderDate</PropertyPath>
+                    </Collection>
+                </Annotation>
+
+                <Annotation Term="UI.LineItem">
+                    <Collection>
+                        <Record Type="UI.DataField">
+                            <PropertyValue Property="Value" Path="PurchaseOrderId"/>
+                        </Record>
+                        <Record Type="UI.DataField">
+                            <PropertyValue Property="Value" Path="Supplier"/>
+                        </Record>
+                        <Record Type="UI.DataField">
+                            <PropertyValue Property="Value" Path="CompanyCode"/>
+                        </Record>
+                        <Record Type="UI.DataField">
+                            <PropertyValue Property="Value" Path="OrderDate"/>
+                        </Record>
+                        <Record Type="UI.DataField">
+                            <PropertyValue Property="Value" Path="Status"/>
+                        </Record>
+                        <Record Type="UI.DataField">
+                            <PropertyValue Property="Value" Path="TotalAmount"/>
+                        </Record>
+                    </Collection>
+                </Annotation>
+
+                <!-- Object page header: key figures shown next to the title -->
+                <Annotation Term="UI.DataPoint" Qualifier="TotalAmount">
+                    <Record Type="UI.DataPointType">
+                        <PropertyValue Property="Value" Path="TotalAmount"/>
+                        <PropertyValue Property="Title" String="{@i18n&gt;TotalAmount}"/>
+                    </Record>
+                </Annotation>
+                <Annotation Term="UI.DataPoint" Qualifier="Status">
+                    <Record Type="UI.DataPointType">
+                        <PropertyValue Property="Value" Path="Status"/>
+                        <PropertyValue Property="Title" String="{@i18n&gt;Status}"/>
+                    </Record>
+                </Annotation>
+                <Annotation Term="UI.HeaderFacets">
+                    <Collection>
+                        <Record Type="UI.ReferenceFacet">
+                            <PropertyValue Property="ID" String="HeaderStatus"/>
+                            <PropertyValue Property="Target" AnnotationPath="@UI.DataPoint#Status"/>
+                        </Record>
+                        <Record Type="UI.ReferenceFacet">
+                            <PropertyValue Property="ID" String="HeaderTotalAmount"/>
+                            <PropertyValue Property="Target" AnnotationPath="@UI.DataPoint#TotalAmount"/>
+                        </Record>
+                    </Collection>
+                </Annotation>
+
+                <!-- Object page body -->
+                <Annotation Term="UI.FieldGroup" Qualifier="GeneralInfo">
+                    <Record Type="UI.FieldGroupType">
+                        <PropertyValue Property="Data">
+                            <Collection>
+                                <Record Type="UI.DataField">
+                                    <PropertyValue Property="Value" Path="PurchaseOrderId"/>
+                                </Record>
+                                <Record Type="UI.DataField">
+                                    <PropertyValue Property="Value" Path="Supplier"/>
+                                </Record>
+                                <Record Type="UI.DataField">
+                                    <PropertyValue Property="Value" Path="CompanyCode"/>
+                                </Record>
+                                <Record Type="UI.DataField">
+                                    <PropertyValue Property="Value" Path="OrderDate"/>
+                                </Record>
+                            </Collection>
+                        </PropertyValue>
+                    </Record>
+                </Annotation>
+                <Annotation Term="UI.FieldGroup" Qualifier="Pricing">
+                    <Record Type="UI.FieldGroupType">
+                        <PropertyValue Property="Data">
+                            <Collection>
+                                <Record Type="UI.DataField">
+                                    <PropertyValue Property="Value" Path="Status"/>
+                                </Record>
+                                <Record Type="UI.DataField">
+                                    <PropertyValue Property="Value" Path="TotalAmount"/>
+                                </Record>
+                            </Collection>
+                        </PropertyValue>
+                    </Record>
+                </Annotation>
+                <Annotation Term="UI.Facets">
+                    <Collection>
+                        <Record Type="UI.CollectionFacet">
+                            <PropertyValue Property="ID" String="GeneralInformation"/>
+                            <PropertyValue Property="Label" String="{@i18n&gt;GeneralInformation}"/>
+                            <PropertyValue Property="Facets">
+                                <Collection>
+                                    <Record Type="UI.ReferenceFacet">
+                                        <PropertyValue Property="ID" String="GeneralInfoFacet"/>
+                                        <PropertyValue Property="Label" String="{@i18n&gt;BasicData}"/>
+                                        <PropertyValue Property="Target" AnnotationPath="@UI.FieldGroup#GeneralInfo"/>
+                                    </Record>
+                                    <Record Type="UI.ReferenceFacet">
+                                        <PropertyValue Property="ID" String="PricingFacet"/>
+                                        <PropertyValue Property="Label" String="{@i18n&gt;StatusAndValue}"/>
+                                        <PropertyValue Property="Target" AnnotationPath="@UI.FieldGroup#Pricing"/>
+                                    </Record>
+                                </Collection>
+                            </PropertyValue>
+                        </Record>
+                        <Record Type="UI.ReferenceFacet">
+                            <PropertyValue Property="ID" String="ItemsFacet"/>
+                            <PropertyValue Property="Label" String="{@i18n&gt;Items}"/>
+                            <PropertyValue Property="Target" AnnotationPath="Items/@UI.LineItem"/>
+                        </Record>
+                    </Collection>
+                </Annotation>
+            </Annotations>
+
+            <!-- ===================== Purchase Order Item ===================== -->
+            <Annotations Target="com.example.po.PurchaseOrderItem/PurchaseOrderId">
+                <Annotation Term="Common.Label" String="{@i18n&gt;PurchaseOrderId}"/>
+            </Annotations>
+            <Annotations Target="com.example.po.PurchaseOrderItem/ItemPosition">
+                <Annotation Term="Common.Label" String="{@i18n&gt;ItemPosition}"/>
+            </Annotations>
+            <Annotations Target="com.example.po.PurchaseOrderItem/Material">
+                <Annotation Term="Common.Label" String="{@i18n&gt;Material}"/>
+            </Annotations>
+            <Annotations Target="com.example.po.PurchaseOrderItem/Description">
+                <Annotation Term="Common.Label" String="{@i18n&gt;Description}"/>
+            </Annotations>
+            <Annotations Target="com.example.po.PurchaseOrderItem/Quantity">
+                <Annotation Term="Common.Label" String="{@i18n&gt;Quantity}"/>
+                <Annotation Term="Measures.Unit" Path="Unit"/>
+            </Annotations>
+            <Annotations Target="com.example.po.PurchaseOrderItem/Unit">
+                <Annotation Term="Common.Label" String="{@i18n&gt;Unit}"/>
+                <Annotation Term="Common.IsUnit" Bool="true"/>
+            </Annotations>
+            <Annotations Target="com.example.po.PurchaseOrderItem/NetPrice">
+                <Annotation Term="Common.Label" String="{@i18n&gt;NetPrice}"/>
+                <Annotation Term="Measures.ISOCurrency" Path="Currency"/>
+            </Annotations>
+            <Annotations Target="com.example.po.PurchaseOrderItem/Currency">
+                <Annotation Term="Common.Label" String="{@i18n&gt;Currency}"/>
+                <Annotation Term="Common.IsCurrency" Bool="true"/>
+            </Annotations>
+
+            <Annotations Target="com.example.po.PurchaseOrderItem">
+                <Annotation Term="UI.HeaderInfo">
+                    <Record Type="UI.HeaderInfoType">
+                        <PropertyValue Property="TypeName" String="{@i18n&gt;Item}"/>
+                        <PropertyValue Property="TypeNamePlural" String="{@i18n&gt;Items}"/>
+                        <PropertyValue Property="Title">
+                            <Record Type="UI.DataField">
+                                <PropertyValue Property="Value" Path="ItemPosition"/>
+                            </Record>
+                        </PropertyValue>
+                        <PropertyValue Property="Description">
+                            <Record Type="UI.DataField">
+                                <PropertyValue Property="Value" Path="Description"/>
+                            </Record>
+                        </PropertyValue>
+                    </Record>
+                </Annotation>
+                <Annotation Term="UI.LineItem">
+                    <Collection>
+                        <Record Type="UI.DataField">
+                            <PropertyValue Property="Value" Path="ItemPosition"/>
+                        </Record>
+                        <Record Type="UI.DataField">
+                            <PropertyValue Property="Value" Path="Material"/>
+                        </Record>
+                        <Record Type="UI.DataField">
+                            <PropertyValue Property="Value" Path="Description"/>
+                        </Record>
+                        <Record Type="UI.DataField">
+                            <PropertyValue Property="Value" Path="Quantity"/>
+                        </Record>
+                        <Record Type="UI.DataField">
+                            <PropertyValue Property="Value" Path="NetPrice"/>
+                        </Record>
+                    </Collection>
+                </Annotation>
+                <Annotation Term="UI.PresentationVariant">
+                    <Record Type="UI.PresentationVariantType">
+                        <PropertyValue Property="SortOrder">
+                            <Collection>
+                                <Record Type="Common.SortOrderType">
+                                    <PropertyValue Property="Property" PropertyPath="ItemPosition"/>
+                                    <PropertyValue Property="Descending" Bool="false"/>
+                                </Record>
+                            </Collection>
+                        </PropertyValue>
+                        <PropertyValue Property="Visualizations">
+                            <Collection>
+                                <AnnotationPath>@UI.LineItem</AnnotationPath>
+                            </Collection>
+                        </PropertyValue>
+                    </Record>
+                </Annotation>
+            </Annotations>
+        </Schema>
+    </edmx:DataServices>
+</edmx:Edmx>

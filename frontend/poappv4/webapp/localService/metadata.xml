@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="4.0" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx">
+    <edmx:DataServices>
+        <Schema Namespace="com.example.po" xmlns="http://docs.oasis-open.org/odata/ns/edm">
+            <EntityType Name="PurchaseOrder">
+                <Key>
+                    <PropertyRef Name="PurchaseOrderId"/>
+                </Key>
+                <Property Name="PurchaseOrderId" Type="Edm.String" Nullable="false" MaxLength="10"/>
+                <Property Name="Supplier" Type="Edm.String" Nullable="false" MaxLength="100"/>
+                <Property Name="CompanyCode" Type="Edm.String" Nullable="false" MaxLength="4"/>
+                <Property Name="OrderDate" Type="Edm.DateTimeOffset" Nullable="false"/>
+                <Property Name="Status" Type="Edm.String" Nullable="false" MaxLength="20"/>
+                <Property Name="Currency" Type="Edm.String" Nullable="false" MaxLength="3"/>
+                <Property Name="TotalAmount" Type="Edm.Decimal" Nullable="false" Precision="15" Scale="2"/>
+                <NavigationProperty Name="Items" Type="Collection(com.example.po.PurchaseOrderItem)" Partner="PurchaseOrder">
+                    <OnDelete Action="Cascade"/>
+                </NavigationProperty>
+            </EntityType>
+            <EntityType Name="PurchaseOrderItem">
+                <Key>
+                    <PropertyRef Name="PurchaseOrderId"/>
+                    <PropertyRef Name="ItemPosition"/>
+                </Key>
+                <Property Name="PurchaseOrderId" Type="Edm.String" Nullable="false" MaxLength="10"/>
+                <Property Name="ItemPosition" Type="Edm.String" Nullable="false" MaxLength="5"/>
+                <Property Name="Material" Type="Edm.String" Nullable="false" MaxLength="40"/>
+                <Property Name="Description" Type="Edm.String" Nullable="false" MaxLength="100"/>
+                <Property Name="Quantity" Type="Edm.Decimal" Nullable="false" Precision="13" Scale="3"/>
+                <Property Name="Unit" Type="Edm.String" Nullable="false" MaxLength="3"/>
+                <Property Name="NetPrice" Type="Edm.Decimal" Nullable="false" Precision="15" Scale="2"/>
+                <Property Name="Currency" Type="Edm.String" Nullable="false" MaxLength="3"/>
+                <NavigationProperty Name="PurchaseOrder" Type="com.example.po.PurchaseOrder" Partner="Items">
+                    <ReferentialConstraint Property="PurchaseOrderId" ReferencedProperty="PurchaseOrderId"/>
+                </NavigationProperty>
+            </EntityType>
+            <EntityContainer Name="PurchaseOrderSrv_Entities">
+                <EntitySet Name="PurchaseOrderSet" EntityType="com.example.po.PurchaseOrder">
+                    <NavigationPropertyBinding Path="Items" Target="PurchaseOrderItemSet"/>
+                </EntitySet>
+                <EntitySet Name="PurchaseOrderItemSet" EntityType="com.example.po.PurchaseOrderItem">
+                    <NavigationPropertyBinding Path="PurchaseOrder" Target="PurchaseOrderSet"/>
+                </EntitySet>
+            </EntityContainer>
+        </Schema>
+    </edmx:DataServices>
+</edmx:Edmx>
