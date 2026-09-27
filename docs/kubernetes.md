@@ -1,0 +1,194 @@
+# Kubernetes
+
+The fastest way in is the [Quick start](../README.md#quick-start): `make k8s-up` creates a local kind cluster and deploys everything. This page is the reference for the rest: the manifests, the make targets, other clusters, and the Gateway.
+
+- [Manifests](#manifests)
+- [Make targets](#make-targets)
+- [On your own cluster, step by step](#on-your-own-cluster-step-by-step)
+- [Gateway](#gateway)
+- [Large models](#large-models)
+
+## Manifests
+
+The manifests are a [Kustomize](https://kustomize.io/) base with overlays. `kubectl` has Kustomize built in (`-k`).
+
+```
+k8s/
+  kind-config.yml      # the kind cluster of make k8s-up (and CI)
+  base/                # namespace fiori, and a Deployment and a Service each for the
+                       # OData server (po-odata-*), the V2 app (po-fiori-app-*) and the V4 app (po-fiori-app-v4-*)
+  components/
+    gateway/           # one Gateway API entry point, routed by hostname (added by the overlays below)
+  overlays/
+    local/             # base + images built locally (imagePullPolicy: Never); ClusterIP Services
+    nodeport/          # local + the Services on NodePorts 30081 (V2), 30082 (V4), 30080 (OData)
+    published/         # base + the images released to GHCR (.github/workflows/publish.yml)
+    gateway/           # local + the Gateway
+    nodeport-gateway/  # nodeport + the Gateway, with Envoy on NodePort 30090 (what CI deploys on kind)
+```
+
+Everything goes into the `fiori` namespace, which enforces the [restricted Pod Security Standard](https://kubernetes.io/docs/concepts/security/pod-security-standards/#restricted): every container runs as non-root with a read-only filesystem. Deploy an overlay, not the base.
+
+The server image contains no model. An init container copies it from a model image built from `models/` into a shared volume, so models of any size work (a ConfigMap caps at 1 MiB).
+
+## Make targets
+
+| Target                        | What it does                                                                                |
+| ----------------------------- | ------------------------------------------------------------------------------------------- |
+| `make k8s-up`                 | Creates the kind cluster `fiori` (or reuses it) and deploys `overlays/nodeport`             |
+| `make k8s-up GATEWAY=1`       | The same, plus Envoy Gateway and `overlays/nodeport-gateway`                                |
+| `make k8s-down`               | Deletes the kind cluster                                                                    |
+| `make k8s-deploy`             | Builds the images into the cluster of your current `kubectl` context and deploys an overlay |
+| `make k8s-clean`              | Deletes what an overlay created                                                             |
+| `make k8s-gateway-controller` | Installs Envoy Gateway, once per cluster                                                    |
+
+Variables: `OVERLAY` (default `local`) picks the overlay for `k8s-deploy` and `k8s-clean`; `MODEL` (default `PurchaseOrderSrv`) the folder under `models/` to serve.
+
+`make k8s-deploy` knows how to get the images into Docker Desktop, minikube (with Docker or containerd) and kind. Image tags do not change on a rebuild, so it restarts the Deployments to run what it just built.
+
+## On your own cluster, step by step
+
+These are the steps `make k8s-deploy` (1 and 2) and `make k8s-clean` (4) run.
+
+### Prerequisites
+
+- A recent [`kubectl`](https://kubernetes.io/docs/tasks/tools/). It bundles [Kustomize](https://kustomize.io/) (`kubectl apply -k`), so there is nothing else to install.
+- A local cluster: [Docker Desktop's built-in Kubernetes](https://docs.docker.com/desktop/use-desktop/kubernetes/), [minikube](https://minikube.sigs.k8s.io/docs/start/), or [kind](https://kind.sigs.k8s.io/docs/user/quick-start/)
+- [Docker](https://docs.docker.com/get-started/get-docker/) with [Compose](https://docs.docker.com/compose/install/)
+
+### 1. Build
+
+`overlays/local` sets `imagePullPolicy: Never`, and the Deployments use `po-odata-server:1.0.0`, `po-odata-model:1.0.0`, `po-fiori-app:1.0.0`, and `po-fiori-app-v4:1.0.0`, so those exact images must already exist in the _cluster's_ container runtime before you apply the manifests - not just in your regular `docker images`. How to get them there depends on the cluster:
+
+```sh
+# Build the images (tags match docker-compose.yml and k8s/base/*-deployment.yml)
+docker compose build
+# The model image: the server image has no model; an init container copies this one in
+docker build -t po-odata-model:1.0.0 models
+```
+
+- **Docker Desktop Kubernetes**: nothing further to do - it shares the same Docker daemon you just built into.
+- **minikube**: use one of these options:
+  - Build straight into minikube's Docker daemon (minikube with the Docker runtime):
+
+    ```sh
+    eval $(minikube docker-env)
+    docker compose build
+    docker build -t po-odata-model:1.0.0 models
+    ```
+
+  - Build inside the cluster (minikube with containerd, its default runtime):
+
+    ```sh
+    minikube image build -t po-odata-server:1.0.0 odata-server
+    minikube image build -t po-fiori-app:1.0.0 frontend/poapp
+    minikube image build -t po-fiori-app-v4:1.0.0 frontend/poappv4
+    minikube image build -t po-odata-model:1.0.0 models
+    ```
+
+  - Load the images you already built:
+
+    ```sh
+    minikube image load po-odata-server:1.0.0 po-odata-model:1.0.0 po-fiori-app:1.0.0 po-fiori-app-v4:1.0.0
+    ```
+
+  - If `minikube image load` fails with `blob sha256:... not found` (Docker's containerd image store), stream each image in instead:
+
+    ```sh
+    docker save po-odata-server:1.0.0 | minikube ssh --native-ssh=false 'docker load'
+    docker save po-odata-model:1.0.0  | minikube ssh --native-ssh=false 'docker load'
+    docker save po-fiori-app:1.0.0    | minikube ssh --native-ssh=false 'docker load'
+    docker save po-fiori-app-v4:1.0.0 | minikube ssh --native-ssh=false 'docker load'
+    ```
+
+  Check that all four images are there with `minikube image ls | grep po-`.
+
+- **kind**: load the images into the cluster's nodes: `kind load docker-image po-odata-server:1.0.0 po-odata-model:1.0.0 po-fiori-app:1.0.0 po-fiori-app-v4:1.0.0`.
+
+### 2. Deploy
+
+```sh
+kubectl apply -k k8s/overlays/local   # or k8s/overlays/nodeport
+kubectl -n fiori get pods,svc
+```
+
+nginx in each Fiori app resolves `po-odata-server` once at startup, so an app pod restarts until that Service exists. The overlay creates everything at once, so this at most costs a restart.
+
+### 3. Access
+
+With `overlays/local` the Services are `ClusterIP`, so forward a port to reach them:
+
+```sh
+kubectl -n fiori port-forward svc/po-fiori-app 8080:8080
+kubectl -n fiori port-forward svc/po-fiori-app-v4 8081:8080
+kubectl -n fiori port-forward svc/po-odata-server 3000:3000   # optional
+```
+
+The URLs are the same as in the [Quick start](../README.md#quick-start). Each app also proxies OData under its own `/odata/`, so the OData port-forward is only for direct access.
+
+**Without port-forwarding (NodePort):** deploy `overlays/nodeport` (`make k8s-deploy OVERLAY=nodeport`). The apps are then on node ports 30081 (V2) and 30082 (V4), and the OData server on 30080:
+
+- **Docker Desktop**: http://localhost:30081/index.html and http://localhost:30082/index.html
+- **minikube**: `minikube service -n fiori po-fiori-app --url` (or `po-fiori-app-v4`)
+- **kind**: only works if the cluster was created with `extraPortMappings`, like [k8s/kind-config.yml](../k8s/kind-config.yml), which maps them to 8080/8081
+- **Others**: the node IP plus the node port
+
+For one entry point routed by hostname, see [Gateway](#gateway).
+
+### 4. Tear down
+
+```sh
+kubectl delete -k k8s/overlays/local
+```
+
+This deletes the `fiori` namespace with everything in it. After `OVERLAY=gateway`, delete that overlay instead (`make k8s-clean OVERLAY=gateway`), which also removes the cluster-wide `GatewayClass`. Envoy Gateway itself stays; remove it with `kubectl delete -f https://github.com/envoyproxy/gateway/releases/download/v1.9.1/install.yaml`. Deployments from before the manifests moved into a namespace are in `default`; remove those with `kubectl delete deployment,service -l 'app in (po-odata-server,po-fiori-app,po-fiori-app-v4)'`.
+
+## Gateway
+
+Without a Gateway, each app has its own way in: a port per app. A [Gateway API](https://gateway-api.sigs.k8s.io/) Gateway is one entry point in front of everything that sends each request to the right app by hostname. On a laptop it adds no features; in a real cluster it is how many services share one address, hostnames and TLS.
+
+![make k8s-deploy OVERLAY=gateway on minikube; kubectl shows the Gateway programmed and the routes for poapp.localhost and poappv4.localhost; the V2 app and then the V4 app open the same purchase order through the Gateway](../img/gateway.gif)
+
+| Hostname            | Goes to                                        |
+| ------------------- | ---------------------------------------------- |
+| `poapp.localhost`   | the V2 app (`/odata` goes to the OData server) |
+| `poappv4.localhost` | the V4 app (`/odata` goes to the OData server) |
+| `odata.localhost`   | the OData server                               |
+
+Browsers resolve `*.localhost` to your machine, so there are no hosts-file entries to add.
+
+Kubernetes only describes the routing (the `Gateway` and `HTTPRoute` resources in [components/gateway](../k8s/components/gateway/)); a Gateway API controller does it. That is where the extra requirements come from:
+
+- **A controller.** `make k8s-gateway-controller` installs [Envoy Gateway](https://gateway.envoyproxy.io/), once per cluster.
+- **A supported Kubernetes version.** Envoy Gateway v1.9 needs Kubernetes 1.33 to 1.36 ([compatibility matrix](https://gateway.envoyproxy.io/news/releases/matrix/)); on an older cluster its install fails.
+- **A way in from your machine.** Envoy serves the Gateway through a `LoadBalancer` Service, which laptop clusters don't provide by themselves.
+
+**On the kind cluster of the Quick start**, `make k8s-up GATEWAY=1` does all of this: the apps are then on http://poapp.localhost:8090/index.html and http://poappv4.localhost:8090/index.html (Envoy on NodePort 30090, mapped to host port 8090). This is also what CI tests.
+
+**On another cluster:**
+
+```sh
+make k8s-gateway-controller
+make k8s-deploy OVERLAY=gateway
+```
+
+- **Docker Desktop**: on port 80, so http://poapp.localhost/index.html
+- **minikube**: run `minikube tunnel` in another terminal (it asks for your password to use port 80); then http://poapp.localhost/index.html
+- **kind**, or any cluster without a load balancer: the Gateway reports `PROGRAMMED False` (`AddressNotAssigned`) but routes traffic. Forward a port to Envoy and add it to the URLs, e.g. http://poapp.localhost:8888/index.html:
+
+  ```sh
+  kubectl -n envoy-gateway-system port-forward service/$(kubectl -n envoy-gateway-system get service \
+    -l gateway.envoyproxy.io/owning-gateway-name=fiori -o jsonpath='{.items[0].metadata.name}') 8888:80
+  ```
+
+`gatewayclass.yml` is the only file specific to Envoy Gateway; for another implementation, change its `controllerName`.
+
+## Large models
+
+The whole model and its data live in memory. The OData server's memory limit is 1Gi; raise it for bigger models:
+
+```sh
+kubectl -n fiori set resources deployment/po-odata-server --limits=memory=2Gi
+```
+
+A `startupProbe` gives a large model up to 5 minutes to load before the liveness probe takes over. Serve your own model with `make k8s-deploy MODEL=YourSrv` (see [Use your own service](../README.md#use-your-own-service)).
