@@ -15,6 +15,12 @@ NS := fiori
 IMAGES := po-odata-server:1.0.0 po-odata-model:1.0.0 po-fiori-app:1.0.0 po-fiori-app-v4:1.0.0
 # Compose builds the server and apps; the model image is only used by Kubernetes
 BUILD := docker compose build && docker build -q -t po-odata-model:1.0.0 --build-arg MODEL=$(MODEL) models
+# minikube with containerd (its default runtime) has no Docker daemon for docker-env: build
+# inside the cluster instead (BuildKit takes build args as opt=build-arg:NAME=value)
+MINIKUBE_BUILD := minikube image build -t po-odata-server:1.0.0 odata-server \
+	&& minikube image build -t po-fiori-app:1.0.0 frontend/poapp \
+	&& minikube image build -t po-fiori-app-v4:1.0.0 frontend/poappv4 \
+	&& minikube image build -t po-odata-model:1.0.0 --build-opt=opt=build-arg:MODEL=$(MODEL) models
 
 start-odata:
 	cd odata-server && yarn run start
@@ -40,7 +46,9 @@ stop-compose:
 k8s-images:
 	@ctx=$$(kubectl config current-context) || exit 1; \
 	case "$$ctx" in \
-	  minikube) eval $$(minikube docker-env) && $(BUILD) ;; \
+	  minikube) \
+	    if kubectl get nodes -o jsonpath='{.items[0].status.nodeInfo.containerRuntimeVersion}' | grep -q '^docker'; \
+	    then eval $$(minikube docker-env) && $(BUILD); else $(MINIKUBE_BUILD); fi ;; \
 	  kind-*) $(BUILD) && kind load docker-image $(IMAGES) --name $${ctx#kind-} ;; \
 	  docker-desktop) $(BUILD) ;; \
 	  *) $(BUILD) && echo "Unknown context '$$ctx': load $(IMAGES) into the cluster yourself" ;; \
