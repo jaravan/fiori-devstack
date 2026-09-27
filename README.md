@@ -1,6 +1,19 @@
 # Fiori on Kubernetes
 
-A SAPUI5/Fiori frontend backed by a from-scratch OData V2/V4 server, containerized and Kubernetes-ready, no SAP system required.
+A standalone Fiori development environment that runs entirely on your machine. A Fiori Elements app and its OData V2/V4 backend run as containers on Docker Compose or Kubernetes, with the same routing a real landscape has. No SAP system, no BTP account, no VPN.
+
+- **Backend from your metadata.** Point the OData server at a `metadata.xml` and some CSV/JSON files, and it serves them as both V2 and V4.
+- **Production-shaped.** The app runs from its build output behind nginx, not from a dev server, and deploys to Kubernetes behind a single entry point.
+- **Reproducible.** Pinned images and one command to start, so a team, a CI pipeline, or an e2e suite all get the same environment.
+
+## Why not the fe-mockserver or CAP?
+
+Both mock a backend. Neither gives you the whole environment.
+
+- **[fe-mockserver](https://github.com/SAP/open-ux-odata)** is built to run as middleware inside `ui5 serve`, so it mainly serves the app that hosts it. Here the backend is its own container that any app, pipeline, or test can share.
+- **[CAP](https://cap.cloud.sap/)** needs the model written in CDS. Here you use the `metadata.xml` you already have, for example one downloaded from the real Gateway service.
+
+For quick UI work inside a single app, the fe-mockserver is still the simpler choice (`yarn start-mock` in [frontend/poapp](frontend/poapp/)).
 
 ## Components
 
