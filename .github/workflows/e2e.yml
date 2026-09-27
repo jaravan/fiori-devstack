@@ -61,18 +61,14 @@ jobs:
           cluster_name: fiori
           config: .github/kind-config.yml
 
-      # Builds the images, loads them into kind, applies k8s/ and waits for the rollouts
-      - run: make k8s-deploy
-
-      # Expose the apps on the NodePorts that .github/kind-config.yml maps to 8080/8081
-      - run: |
-          kubectl patch service po-fiori-app -p '{"spec":{"type":"NodePort","ports":[{"port":8080,"nodePort":30081}]}}'
-          kubectl patch service po-fiori-app-v4 -p '{"spec":{"type":"NodePort","ports":[{"port":8080,"nodePort":30082}]}}'
+      # Builds the images, loads them into kind, applies the nodeport overlay and waits for the
+      # rollouts. Its NodePorts are the ones .github/kind-config.yml maps to 8080/8081.
+      - run: make k8s-deploy OVERLAY=nodeport
 
       - run: $OPA
 
       - if: failure()
         run: |
-          kubectl get pods,services
-          kubectl describe pods
-          kubectl logs --all-containers --prefix -l 'app in (po-odata-server,po-fiori-app,po-fiori-app-v4)'
+          kubectl -n fiori get pods,services
+          kubectl -n fiori describe pods
+          kubectl -n fiori logs --all-containers --prefix -l app.kubernetes.io/part-of=fiori-on-k8s

@@ -1,29 +1,31 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: po-fiori-app-v4
+  name: po-fiori-app
   labels:
-    app: po-fiori-app-v4
+    app.kubernetes.io/name: po-fiori-app
+    app.kubernetes.io/component: frontend
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: po-fiori-app-v4
+      app.kubernetes.io/name: po-fiori-app
   template:
     metadata:
       labels:
-        app: po-fiori-app-v4
+        app.kubernetes.io/name: po-fiori-app
+        app.kubernetes.io/component: frontend
     spec:
+      # The app never calls the Kubernetes API
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
       containers:
-        - name: po-fiori-app-v4
-          image: po-fiori-app-v4:1.0.0
-          # Get the image only locally (Docker Desktop / minikube / kind) by default
-          # Update accordingly when pushed in an image registry
-          imagePullPolicy: Never
+        - name: po-fiori-app
+          # Where the image comes from is up to the overlay (overlays/local: built locally)
+          image: po-fiori-app:1.0.0
           ports:
             - containerPort: 8080
           # nginx.conf proxies /odata/ to the po-odata-server Service on port 3000

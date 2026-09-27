@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: po-fiori-app-v4
+  labels:
+    app.kubernetes.io/name: po-fiori-app-v4
+    app.kubernetes.io/component: frontend
+spec:
+  # ClusterIP; overlays/nodeport exposes it on a node port
+  selector:
+    app.kubernetes.io/name: po-fiori-app-v4
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080

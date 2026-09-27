@@ -1,6 +1,7 @@
 name: manifests
 
-# Schema check (kubeconform) and best-practice lint (kube-linter) for k8s/
+# Schema check (kubeconform) and best-practice lint (kube-linter) for what each k8s/ overlay
+# renders to
 on:
   push:
     branches: [main]
@@ -21,8 +22,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: kustomize build
+        run: |
+          mkdir rendered
+          for overlay in k8s/overlays/*/; do
+            kubectl kustomize "$overlay" > "rendered/$(basename "$overlay").yml"
+          done
+
       - name: kubeconform
-        run: docker run --rm -v "$PWD/k8s:/k8s" ghcr.io/yannh/kubeconform:v0.8.0 -strict -summary /k8s
+        run: docker run --rm -v "$PWD/rendered:/rendered" ghcr.io/yannh/kubeconform:v0.8.0 -strict -summary /rendered
 
       - name: kube-linter
-        run: docker run --rm -v "$PWD/k8s:/k8s" stackrox/kube-linter:v0.8.3 lint /k8s
+        run: docker run --rm -v "$PWD/rendered:/rendered" stackrox/kube-linter:v0.8.3 lint /rendered

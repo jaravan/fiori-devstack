@@ -66,7 +66,7 @@ make k8s-deploy MODEL=YourSrv
 
 The Fiori apps in this repo are built for `PurchaseOrderSrv`. With another model, call the OData endpoints directly or point your own app at them.
 
-Navigations the server can't join are disabled and logged at startup, and the rest of the service still works. For large models, raise the memory limit: `kubectl set resources deployment/po-odata-server --limits=memory=2Gi`. File naming and supported features are in the [odata-server README](odata-server/README.md).
+Navigations the server can't join are disabled and logged at startup, and the rest of the service still works. For large models, raise the memory limit: `kubectl -n fiori set resources deployment/po-odata-server --limits=memory=2Gi`. File naming and supported features are in the [odata-server README](odata-server/README.md).
 
 ## Components
 
@@ -78,23 +78,34 @@ Both apps are served by nginx, which proxies `/odata/` to the OData server and `
 
 ## Kubernetes
 
-Manifests are in [k8s/](k8s/): a Deployment and a Service each for the OData server (`po-odata-*.yml`), the V2 app (`po-fiori-app-*.yml`), and the V4 app (`po-fiori-app-v4-*.yml`). All Services are plain `ClusterIP` - `NodePort` is commented out in the manifests for now.
+The manifests are a [Kustomize](https://kustomize.io/) base with overlays. `kubectl` has Kustomize built in (`-k`).
+
+```
+k8s/
+  base/                # namespace fiori, and a Deployment and a Service each for the
+                       # OData server (po-odata-*), the V2 app (po-fiori-app-*) and the V4 app (po-fiori-app-v4-*)
+  overlays/
+    local/             # base + images built locally (imagePullPolicy: Never); ClusterIP Services
+    nodeport/          # local + the Services on NodePorts 30081 (V2), 30082 (V4), 30080 (OData)
+```
+
+Everything goes into the `fiori` namespace, which enforces the [restricted Pod Security Standard](https://kubernetes.io/docs/concepts/security/pod-security-standards/#restricted). Deploy an overlay, not the base.
 
 ### Prerequisites
 
-- [`kubectl`](https://kubernetes.io/docs/tasks/tools/)
+- A recent [`kubectl`](https://kubernetes.io/docs/tasks/tools/). It bundles [Kustomize](https://kustomize.io/) (`kubectl apply -k`), so there is nothing else to install.
 - A local cluster: [Docker Desktop's built-in Kubernetes](https://docs.docker.com/desktop/use-desktop/kubernetes/), [minikube](https://minikube.sigs.k8s.io/docs/start/), or [kind](https://kind.sigs.k8s.io/docs/user/quick-start/)
 - [Docker](https://docs.docker.com/get-started/get-docker/) with [Compose](https://docs.docker.com/compose/install/) (bundled with Docker Desktop for Mac/Windows, or as a separate plugin on plain Docker Engine)
 
 > [!TIP]
-> `make k8s-deploy` does steps 1 and 2 for the cluster your current `kubectl` context points at (minikube, kind, or Docker Desktop), and `make k8s-clean` does step 4. The steps below are what they run.
+> `make k8s-deploy` does steps 1 and 2 for the cluster your current `kubectl` context points at (minikube, kind, or Docker Desktop), and `make k8s-clean` does step 4. Both use `overlays/local`; pick another with `OVERLAY=nodeport`. The steps below are what they run.
 
 ### 1. Build
 
-The Deployments set `imagePullPolicy: Never` and use `po-odata-server:1.0.0`, `po-odata-model:1.0.0`, `po-fiori-app:1.0.0`, and `po-fiori-app-v4:1.0.0`, so those exact images must already exist in the _cluster's_ container runtime before you apply the manifests - not just in your regular `docker images`. How to get them there depends on the cluster:
+`overlays/local` sets `imagePullPolicy: Never`, and the Deployments use `po-odata-server:1.0.0`, `po-odata-model:1.0.0`, `po-fiori-app:1.0.0`, and `po-fiori-app-v4:1.0.0`, so those exact images must already exist in the _cluster's_ container runtime before you apply the manifests - not just in your regular `docker images`. How to get them there depends on the cluster:
 
 ```sh
-# Build the images (tags match docker-compose.yml and k8s/*-deployment.yml)
+# Build the images (tags match docker-compose.yml and k8s/base/*-deployment.yml)
 docker compose build
 # The model image: the server image has no model; an init container copies this one in
 docker build -t po-odata-model:1.0.0 models
@@ -132,34 +143,35 @@ docker build -t po-odata-model:1.0.0 models
 ### 2. Deploy
 
 ```sh
-kubectl apply -f k8s/
-kubectl get pods,svc -l 'app in (po-odata-server,po-fiori-app,po-fiori-app-v4)'
+kubectl apply -k k8s/overlays/local   # or k8s/overlays/nodeport
+kubectl -n fiori get pods,svc
 ```
 
-nginx in each Fiori app resolves `po-odata-server` once at startup, so an app pod restarts until that Service exists. Applying the whole folder creates everything at once, so this at most costs a restart.
+nginx in each Fiori app resolves `po-odata-server` once at startup, so an app pod restarts until that Service exists. The overlay creates everything at once, so this at most costs a restart.
 
 ### 3. Access
 
-The Services are `ClusterIP`, so forward a port to reach them:
+With `overlays/local` the Services are `ClusterIP`, so forward a port to reach them:
 
 ```sh
-kubectl port-forward svc/po-fiori-app 8080:8080
-kubectl port-forward svc/po-fiori-app-v4 8081:8080
-kubectl port-forward svc/po-odata-server 3000:3000   # optional
+kubectl -n fiori port-forward svc/po-fiori-app 8080:8080
+kubectl -n fiori port-forward svc/po-fiori-app-v4 8081:8080
+kubectl -n fiori port-forward svc/po-odata-server 3000:3000   # optional
 ```
 
 The URLs are the same as in the [Quick start](#quick-start). Each app also proxies OData under its own `/odata/`, so the OData port-forward is only for direct access.
 
-**Without port-forwarding (NodePort):**
+**Without port-forwarding (NodePort):** deploy `overlays/nodeport` (`make k8s-deploy OVERLAY=nodeport`). The apps are then on node ports 30081 (V2) and 30082 (V4), and the OData server on 30080:
 
-1. Uncomment `type: NodePort` in [po-fiori-app-service.yml](k8s/po-fiori-app-service.yml), [po-fiori-app-v4-service.yml](k8s/po-fiori-app-v4-service.yml), and [po-odata-service.yml](k8s/po-odata-service.yml). Optionally pin `nodePort: 30081` / `30082` / `30080`.
-2. Find the address:
-   - **minikube**: `minikube service po-fiori-app --url` (or `po-fiori-app-v4`)
-   - **Others**: the node IP plus the port from `kubectl get svc`
-   - **kind**: only works if the cluster was created with `extraPortMappings`
+- **Docker Desktop**: http://localhost:30081/index.html and http://localhost:30082/index.html
+- **minikube**: `minikube service -n fiori po-fiori-app --url` (or `po-fiori-app-v4`)
+- **kind**: only works if the cluster was created with `extraPortMappings`, like [.github/kind-config.yml](.github/kind-config.yml), which CI uses to reach them on 8080/8081
+- **Others**: the node IP plus the node port
 
 ### 4. Tear down
 
 ```sh
-kubectl delete -f k8s/
+kubectl delete -k k8s/overlays/local
 ```
+
+This deletes the `fiori` namespace with everything in it. Deployments from before the manifests moved into a namespace are in `default`; remove those with `kubectl delete deployment,service -l 'app in (po-odata-server,po-fiori-app,po-fiori-app-v4)'`.

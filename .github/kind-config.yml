@@ -1,4 +1,4 @@
-# kind cluster for the e2e workflow. The app Services are switched to these NodePorts, so
+# kind cluster for the e2e workflow. It deploys k8s/overlays/nodeport, whose NodePorts these are, so
 # the OPA tests reach the apps on the same host ports as with compose (8080, 8081),
 # without kubectl port-forward, which drops connections under UI5's parallel requests.
 kind: Cluster

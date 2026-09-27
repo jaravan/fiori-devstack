@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: po-odata-server
+  labels:
+    app.kubernetes.io/name: po-odata-server
+    app.kubernetes.io/component: backend
+spec:
+  # ClusterIP; overlays/nodeport exposes it on a node port
+  selector:
+    app.kubernetes.io/name: po-odata-server
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000

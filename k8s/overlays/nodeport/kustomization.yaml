@@ -1,0 +1,39 @@
+# overlays/local, with each Service on a fixed NodePort so no port-forward is needed.
+# The CI kind cluster maps 30081/30082 to host ports 8080/8081 (.github/kind-config.yml).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../local
+
+patches:
+  - target:
+      kind: Service
+      name: po-fiori-app
+    patch: |-
+      - op: add
+        path: /spec/type
+        value: NodePort
+      - op: add
+        path: /spec/ports/0/nodePort
+        value: 30081
+  - target:
+      kind: Service
+      name: po-fiori-app-v4
+    patch: |-
+      - op: add
+        path: /spec/type
+        value: NodePort
+      - op: add
+        path: /spec/ports/0/nodePort
+        value: 30082
+  - target:
+      kind: Service
+      name: po-odata-server
+    patch: |-
+      - op: add
+        path: /spec/type
+        value: NodePort
+      - op: add
+        path: /spec/ports/0/nodePort
+        value: 30080

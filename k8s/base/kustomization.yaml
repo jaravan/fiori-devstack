@@ -1,0 +1,20 @@
+# Everything the stack needs, independent of where the images come from. Deploy an overlay,
+# not this folder: overlays/local (images built locally) or overlays/nodeport (plus NodePorts).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: fiori
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: fiori-on-k8s
+    includeTemplates: true
+
+resources:
+  - namespace.yml
+  - po-odata-deployment.yml
+  - po-odata-service.yml
+  - po-fiori-app-deployment.yml
+  - po-fiori-app-service.yml
+  - po-fiori-app-v4-deployment.yml
+  - po-fiori-app-v4-service.yml

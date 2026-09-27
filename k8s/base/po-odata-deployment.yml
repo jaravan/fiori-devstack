@@ -3,17 +3,22 @@ kind: Deployment
 metadata:
   name: po-odata-server
   labels:
-    app: po-odata-server
+    app.kubernetes.io/name: po-odata-server
+    app.kubernetes.io/component: backend
 spec:
+  # Keep at 1: the data lives in the server's memory, so replicas would each have their own
   replicas: 1
   selector:
     matchLabels:
-      app: po-odata-server
+      app.kubernetes.io/name: po-odata-server
   template:
     metadata:
       labels:
-        app: po-odata-server
+        app.kubernetes.io/name: po-odata-server
+        app.kubernetes.io/component: backend
     spec:
+      # The server never calls the Kubernetes API
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         seccompProfile:
@@ -23,7 +28,6 @@ spec:
       initContainers:
         - name: model
           image: po-odata-model:1.0.0
-          imagePullPolicy: Never
           command: ["cp", "-r", "/models/.", "/shared/"]
           # The model image runs as nobody (65534) and only writes to the shared volume
           securityContext:
@@ -45,10 +49,8 @@ spec:
               memory: 64Mi
       containers:
         - name: po-odata-server
+          # Where the image comes from is up to the overlay (overlays/local: built locally)
           image: po-odata-server:1.0.0
-          # Get the image only locally (Docker Desktop / minikube / kind) by default
-          # Update accordingly when pushed in an image registry
-          imagePullPolicy: Never
           ports:
             - containerPort: 3000
           env:
@@ -90,7 +92,7 @@ spec:
             periodSeconds: 15
           # The whole model and its data live in memory. Sized for real service models;
           # raise it for bigger ones, e.g.:
-          #   kubectl set resources deployment/po-odata-server --limits=memory=2Gi
+          #   kubectl -n fiori set resources deployment/po-odata-server --limits=memory=2Gi
           resources:
             requests:
               cpu: 100m
