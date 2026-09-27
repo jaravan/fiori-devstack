@@ -1,8 +1,10 @@
-.PHONY: start-odata start-poapp dev-odata start-compose stop-compose
+.PHONY: start-odata start-poapp dev-odata start-compose stop-compose k8s-images k8s-deploy k8s-undeploy
 
 PORT ?= 3000
 APP_PORT ?= 8080
 SERVICE_NAME ?= PurchaseOrderSrv
+# Tags must match docker-compose.yml and k8s/*-deployment.yml
+IMAGES := po-odata-server:1.0.0 po-fiori-app:1.0.0
 
 start-odata:
 	cd odata-server && yarn run start
@@ -21,3 +23,24 @@ start-compose:
 
 stop-compose:
 	docker compose down
+
+# The Deployments currently use imagePullPolicy: Never, so the images must already be in the cluster.
+# How they get there depends on the current kubectl context.
+k8s-images:
+	@ctx=$$(kubectl config current-context) || exit 1; \
+	case "$$ctx" in \
+	  minikube) eval $$(minikube docker-env) && docker compose build ;; \
+	  kind-*) docker compose build && kind load docker-image $(IMAGES) --name $${ctx#kind-} ;; \
+	  docker-desktop) docker compose build ;; \
+	  *) docker compose build && echo "Unknown context '$$ctx': load $(IMAGES) into the cluster yourself" ;; \
+	esac
+
+k8s-deploy:
+	$(MAKE) --no-print-directory k8s-images
+	kubectl apply -f k8s/
+	kubectl rollout status deployment/po-odata-server --timeout=180s
+	kubectl rollout status deployment/po-fiori-app --timeout=180s
+	@echo "Fiori PO app:    kubectl port-forward svc/po-fiori-app $(APP_PORT):8080, then http://localhost:$(APP_PORT)/index.html"
+
+k8s-undeploy:
+	kubectl delete -f k8s/ --ignore-not-found
