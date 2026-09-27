@@ -1,12 +1,12 @@
 # Fiori on Kubernetes
 
-A standalone Fiori development environment that runs entirely on your machine. A Fiori Elements app and its OData V2/V4 backend run as containers on Docker Compose or Kubernetes, with the same routing a real landscape has. No SAP system, no BTP account, no VPN.
+A standalone Fiori development environment that runs entirely on your machine. A Fiori Elements app and its OData V2/V4 backend run as containers on Docker Compose or Kubernetes. No SAP system, no BTP account, no VPN.
 
 > [!NOTE]
 > The one external dependency: the app loads UI5 from SAP's CDN (`ui5.sap.com`), so it needs internet access to start.
 
 - **Backend from your metadata.** Point the OData server at a `metadata.xml` and some CSV/JSON files, and it serves them as both V2 and V4.
-- **Production-shaped.** The app runs from its build output behind nginx, not from a dev server, and deploys to Kubernetes behind a single entry point.
+- **Production-shaped.** The app runs from its build output behind nginx, not from a dev server, and deploys to Kubernetes.
 - **Reproducible.** Pinned images and one command to start, so a team, a CI pipeline, or an e2e suite all get the same environment.
 
 ## Why not the fe-mockserver or CAP?
@@ -17,6 +17,22 @@ Both mock a backend. Neither gives you the whole environment.
 - **[CAP](https://cap.cloud.sap/)** needs the model written in CDS. Here you use the `metadata.xml` you already have, for example one downloaded from the real Gateway service.
 
 For quick UI work inside a single app, the fe-mockserver is still the simpler choice (`yarn start-mock` in [frontend/poapp](frontend/poapp/)).
+
+## Quick start
+
+Needs [Docker](https://docs.docker.com/get-started/get-docker/) with Compose.
+
+```sh
+make start-compose   # or: docker compose up -d --build --wait
+```
+
+| What      | URL                                             |
+| --------- | ----------------------------------------------- |
+| Fiori app | http://localhost:8080/index.html                |
+| OData V2  | http://localhost:3000/odata/v2/PurchaseOrderSrv |
+| OData V4  | http://localhost:3000/odata/v4/PurchaseOrderSrv |
+
+Stop it with `make stop-compose` (or `docker compose down`).
 
 ## Components
 
@@ -79,16 +95,22 @@ nginx in the Fiori app resolves `po-odata-server` once at startup, so the app po
 
 ### 3. Access
 
-The Services are `ClusterIP` (the default), so they're only reachable from inside the cluster unless you forward a port:
+The Services are `ClusterIP`, so forward a port to reach them:
 
 ```sh
 kubectl port-forward svc/po-fiori-app 8080:8080
-kubectl port-forward svc/po-odata-server 3000:3000   # optional, direct OData access
+kubectl port-forward svc/po-odata-server 3000:3000   # optional
 ```
 
-Then the app is at `http://localhost:8080/` and the OData service at `http://localhost:3000/odata/v2/PurchaseOrderSrv/` and `http://localhost:3000/odata/v4/PurchaseOrderSrv/`, same as `docker compose`. The app also serves OData itself under `http://localhost:8080/odata/`, so the second port-forward isn't needed to use it. The pod needs outbound internet access, because UI5 is loaded from `ui5.sap.com`.
+The URLs are the same as in the [Quick start](#quick-start). The app also proxies OData under `http://localhost:8080/odata/`, so the second port-forward is only for direct OData access.
 
-To expose them without port-forwarding, uncomment `type: NodePort` (and optionally pin `nodePort: 30081` / `30080`) in `k8s/po-fiori-app-service.yml` / `k8s/po-odata-service.yml`, then reach them via the cluster's node IP and assigned port - `minikube service po-fiori-app --url` on minikube, or `kubectl get svc` for the ports otherwise. On kind, NodePorts still won't reach the host unless the cluster was created with `extraPortMappings`.
+**Without port-forwarding (NodePort):**
+
+1. Uncomment `type: NodePort` in [po-fiori-app-service.yml](k8s/po-fiori-app-service.yml) and [po-odata-service.yml](k8s/po-odata-service.yml). Optionally pin `nodePort: 30081` / `30080`.
+2. Find the address:
+   - **minikube**: `minikube service po-fiori-app --url`
+   - **Others**: the node IP plus the port from `kubectl get svc`
+   - **kind**: only works if the cluster was created with `extraPortMappings`
 
 ### 4. Tear down
 
