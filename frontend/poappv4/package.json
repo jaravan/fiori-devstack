@@ -1,7 +1,7 @@
 {
   "name": "poappv4",
   "packageManager": "yarn@4.12.0",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "description": "Purchase Orders V4 App",
   "keywords": [
     "ui5",
