@@ -9,7 +9,7 @@
                 <Property Name="PurchaseOrderId" Type="Edm.String" Nullable="false" MaxLength="10"/>
                 <Property Name="Supplier" Type="Edm.String" Nullable="false" MaxLength="100"/>
                 <Property Name="CompanyCode" Type="Edm.String" Nullable="false" MaxLength="4"/>
-                <Property Name="OrderDate" Type="Edm.DateTimeOffset" Nullable="false"/>
+                <Property Name="OrderDate" Type="Edm.Date" Nullable="false"/>
                 <Property Name="Status" Type="Edm.String" Nullable="false" MaxLength="20"/>
                 <Property Name="Currency" Type="Edm.String" Nullable="false" MaxLength="3"/>
                 <Property Name="TotalAmount" Type="Edm.Decimal" Nullable="false" Precision="15" Scale="2"/>
