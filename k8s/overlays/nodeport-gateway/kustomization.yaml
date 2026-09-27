@@ -1,0 +1,26 @@
+# Everything on fixed NodePorts, the Gateway included: overlays/nodeport plus the Gateway
+# (components/gateway), with Envoy's Service on NodePort 30090. For kind clusters created with
+# extraPortMappings, like .github/kind-config.yml, which CI uses to test both ways in.
+# Needs Envoy Gateway (make k8s-gateway-controller).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../nodeport
+  - envoyproxy.yml
+
+components:
+  - ../../components/gateway
+
+patches:
+  - target:
+      kind: Gateway
+      name: fiori
+    patch: |-
+      - op: add
+        path: /spec/infrastructure
+        value:
+          parametersRef:
+            group: gateway.envoyproxy.io
+            kind: EnvoyProxy
+            name: nodeport

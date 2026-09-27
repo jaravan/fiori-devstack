@@ -47,7 +47,7 @@ jobs:
 
   kind:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -61,14 +61,31 @@ jobs:
           cluster_name: fiori
           config: .github/kind-config.yml
 
-      # Builds the images, loads them into kind, applies the nodeport overlay and waits for the
-      # rollouts. Its NodePorts are the ones .github/kind-config.yml maps to 8080/8081.
-      - run: make k8s-deploy OVERLAY=nodeport
+      - run: make k8s-gateway-controller
 
-      - run: $OPA
+      # Builds the images, loads them into kind, applies the nodeport-gateway overlay and waits
+      # for the rollouts. Its NodePorts are the ones .github/kind-config.yml maps to 8080/8081
+      # (the apps) and 8090 (the Gateway).
+      - run: make k8s-deploy OVERLAY=nodeport-gateway
+
+      - name: Wait for the Gateway
+        run: |
+          kubectl -n fiori wait gateway/fiori --for=condition=Programmed --timeout=3m
+          kubectl -n envoy-gateway-system wait deployment \
+            -l gateway.envoyproxy.io/owning-gateway-name=fiori --for=condition=Available --timeout=3m
+
+      - name: OPA tests through the NodePorts
+        run: $OPA
+
+      - name: OPA tests through the Gateway
+        run: >-
+          npx --yes ui5-test-runner@5.14.1 --ci
+          --url http://poapp.localhost:8090/test/integration/opaTests.qunit.html
+          --url http://poappv4.localhost:8090/test/integration/opaTests.qunit.html
 
       - if: failure()
         run: |
-          kubectl -n fiori get pods,services
+          kubectl -n fiori get pods,services,gateway,httproute
           kubectl -n fiori describe pods
           kubectl -n fiori logs --all-containers --prefix -l app.kubernetes.io/part-of=fiori-on-k8s
+          kubectl -n envoy-gateway-system get pods,services

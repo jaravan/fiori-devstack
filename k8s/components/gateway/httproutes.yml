@@ -1,0 +1,60 @@
+# Browsers resolve *.localhost to this machine, so no hosts-file entries are needed.
+# /odata goes straight to the OData server, skipping the app's nginx proxy.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: poapp
+  namespace: fiori
+spec:
+  parentRefs:
+    - name: fiori
+  hostnames:
+    - poapp.localhost
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /odata
+      backendRefs:
+        - name: po-odata-server
+          port: 3000
+    - backendRefs:
+        - name: po-fiori-app
+          port: 8080
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: poappv4
+  namespace: fiori
+spec:
+  parentRefs:
+    - name: fiori
+  hostnames:
+    - poappv4.localhost
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /odata
+      backendRefs:
+        - name: po-odata-server
+          port: 3000
+    - backendRefs:
+        - name: po-fiori-app-v4
+          port: 8080
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: odata
+  namespace: fiori
+spec:
+  parentRefs:
+    - name: fiori
+  hostnames:
+    - odata.localhost
+  rules:
+    - backendRefs:
+        - name: po-odata-server
+          port: 3000

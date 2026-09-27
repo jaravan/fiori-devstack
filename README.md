@@ -37,7 +37,7 @@ make start-compose   # or: docker compose up -d --build --wait
 
 Stop it with `make stop-compose` (or `docker compose down`).
 
-On every push, CI runs both apps' OPA tests twice: against `make start-compose`, and against `make k8s-deploy` on a kind cluster ([e2e.yml](.github/workflows/e2e.yml)). The manifests are also checked with kubeconform and kube-linter ([manifests.yml](.github/workflows/manifests.yml)). To run the tests locally:
+On every push, CI runs both apps' OPA tests against `make start-compose`, and against `make k8s-deploy` on a kind cluster, where they run once through the NodePorts and once through the Gateway ([e2e.yml](.github/workflows/e2e.yml)). The manifests are also checked with kubeconform and kube-linter ([manifests.yml](.github/workflows/manifests.yml)). To run the tests locally:
 
 ```sh
 npx ui5-test-runner@5.14.1 --url http://localhost:8080/test/integration/opaTests.qunit.html --url http://localhost:8081/test/integration/opaTests.qunit.html
@@ -86,10 +86,14 @@ The manifests are a [Kustomize](https://kustomize.io/) base with overlays. `kube
 k8s/
   base/                # namespace fiori, and a Deployment and a Service each for the
                        # OData server (po-odata-*), the V2 app (po-fiori-app-*) and the V4 app (po-fiori-app-v4-*)
+  components/
+    gateway/           # one Gateway API entry point, routed by hostname (added by the overlays below)
   overlays/
     local/             # base + images built locally (imagePullPolicy: Never); ClusterIP Services
     nodeport/          # local + the Services on NodePorts 30081 (V2), 30082 (V4), 30080 (OData)
     published/         # base + the images released to GHCR (.github/workflows/publish.yml)
+    gateway/           # local + the Gateway
+    nodeport-gateway/  # nodeport + the Gateway, with Envoy on NodePort 30090 (what CI deploys on kind)
 ```
 
 Everything goes into the `fiori` namespace, which enforces the [restricted Pod Security Standard](https://kubernetes.io/docs/concepts/security/pod-security-standards/#restricted). Deploy an overlay, not the base.
@@ -171,10 +175,38 @@ The URLs are the same as in the [Quick start](#quick-start). Each app also proxi
 - **kind**: only works if the cluster was created with `extraPortMappings`, like [.github/kind-config.yml](.github/kind-config.yml), which CI uses to reach them on 8080/8081
 - **Others**: the node IP plus the node port
 
+**Through a Gateway:** `overlays/gateway` puts one [Gateway API](https://gateway-api.sigs.k8s.io/) entry point in front of everything, routed by hostname. It needs a Gateway API controller; `make k8s-gateway-controller` installs [Envoy Gateway](https://gateway.envoyproxy.io/) once per cluster.
+
+```sh
+make k8s-gateway-controller
+make k8s-deploy OVERLAY=gateway
+```
+
+| Hostname            | Goes to                                          |
+| ------------------- | ------------------------------------------------ |
+| `poapp.localhost`   | the V2 app (`/odata` goes to the OData server)   |
+| `poappv4.localhost` | the V4 app (`/odata` goes to the OData server)   |
+| `odata.localhost`   | the OData server                                 |
+
+Browsers resolve `*.localhost` to your machine. Envoy serves the Gateway through a `LoadBalancer` Service in `envoy-gateway-system`:
+
+- **Docker Desktop**: on port 80, so http://poapp.localhost/index.html
+- **minikube**: run `minikube tunnel` in another terminal
+- **kind**, or any cluster without a load balancer: the Gateway reports `PROGRAMMED False` (`AddressNotAssigned`) but routes traffic. Forward a port to Envoy and add it to the URLs, e.g. http://poapp.localhost:8888/index.html:
+
+  ```sh
+  kubectl -n envoy-gateway-system port-forward service/$(kubectl -n envoy-gateway-system get service \
+    -l gateway.envoyproxy.io/owning-gateway-name=fiori -o jsonpath='{.items[0].metadata.name}') 8888:80
+  ```
+
+  Or, on a kind cluster created with [.github/kind-config.yml](.github/kind-config.yml), deploy `OVERLAY=nodeport-gateway`: Envoy is then on NodePort 30090, mapped to host port 8090 (http://poapp.localhost:8090/index.html), with no port-forward. This is what CI tests.
+
+`gatewayclass.yml` is the only file specific to Envoy Gateway; for another implementation, change its `controllerName`.
+
 ### 4. Tear down
 
 ```sh
 kubectl delete -k k8s/overlays/local
 ```
 
-This deletes the `fiori` namespace with everything in it. Deployments from before the manifests moved into a namespace are in `default`; remove those with `kubectl delete deployment,service -l 'app in (po-odata-server,po-fiori-app,po-fiori-app-v4)'`.
+This deletes the `fiori` namespace with everything in it. After `OVERLAY=gateway`, delete that overlay instead (`make k8s-clean OVERLAY=gateway`), which also removes the cluster-wide `GatewayClass`. Envoy Gateway itself stays; remove it with `kubectl delete -f https://github.com/envoyproxy/gateway/releases/download/v1.9.1/install.yaml`. Deployments from before the manifests moved into a namespace are in `default`; remove those with `kubectl delete deployment,service -l 'app in (po-odata-server,po-fiori-app,po-fiori-app-v4)'`.

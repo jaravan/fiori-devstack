@@ -29,8 +29,14 @@ jobs:
             kubectl kustomize "$overlay" > "rendered/$(basename "$overlay").yml"
           done
 
+      # Gateway API resources are CRDs, so their schemas come from the community CRD catalog
       - name: kubeconform
-        run: docker run --rm -v "$PWD/rendered:/rendered" ghcr.io/yannh/kubeconform:v0.8.0 -strict -summary /rendered
+        run: >-
+          docker run --rm -v "$PWD/rendered:/rendered" ghcr.io/yannh/kubeconform:v0.8.0
+          -strict -summary
+          -schema-location default
+          -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+          /rendered
 
       - name: kube-linter
         run: docker run --rm -v "$PWD/rendered:/rendered" stackrox/kube-linter:v0.8.3 lint /rendered

@@ -1,0 +1,21 @@
+# Envoy Gateway settings for the fiori Gateway: its proxy Service is a NodePort on 30090
+# instead of a LoadBalancer, so clusters without a load balancer (kind) reach it through a
+# port mapping (.github/kind-config.yml) rather than kubectl port-forward.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: nodeport
+  namespace: fiori
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        type: NodePort
+        patch:
+          type: StrategicMerge
+          value:
+            spec:
+              ports:
+                - port: 80
+                  nodePort: 30090

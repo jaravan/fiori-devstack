@@ -1,0 +1,20 @@
+# One Gateway API entry point, routed by hostname, added to an overlay with `components:`:
+#   poapp.localhost    -> the V2 app      (/odata -> the OData server)
+#   poappv4.localhost  -> the V4 app      (/odata -> the OData server)
+#   odata.localhost    -> the OData server
+# Needs a Gateway API controller in the cluster (make k8s-gateway-controller installs Envoy
+# Gateway). gatewayclass.yml is the only controller-specific file.
+#
+# No namespace: here: Kustomize would put the cluster-scoped GatewayClass into it too.
+# gateway.yml and httproutes.yml name the fiori namespace themselves.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: fiori-on-k8s
+
+resources:
+  - gatewayclass.yml
+  - gateway.yml
+  - httproutes.yml

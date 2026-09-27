@@ -1,0 +1,17 @@
+# One HTTP entry point for the whole stack. Envoy Gateway runs the proxy for it in
+# envoy-gateway-system, behind a LoadBalancer Service.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: fiori
+  namespace: fiori
+spec:
+  gatewayClassName: envoy
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      hostname: "*.localhost"
+      allowedRoutes:
+        namespaces:
+          from: Same

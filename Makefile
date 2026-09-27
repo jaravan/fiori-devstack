@@ -1,12 +1,14 @@
-.PHONY: start-odata start-poapp dev-odata start-compose stop-compose k8s-images k8s-deploy k8s-clean
+.PHONY: start-odata start-poapp dev-odata start-compose stop-compose k8s-images k8s-deploy k8s-gateway-controller k8s-clean
 
 PORT ?= 3000
 APP_PORT ?= 8080
 APP_V4_PORT ?= 8081
 # Folder under models/ to serve; also the service name (make k8s-deploy MODEL=YourSrv)
 MODEL ?= PurchaseOrderSrv
-# Kustomize overlay to deploy: local (port-forward to reach the apps) or nodeport
+# Kustomize overlay to deploy: local (port-forward to reach the apps), nodeport, or gateway
+# (needs make k8s-gateway-controller once)
 OVERLAY ?= local
+ENVOY_GATEWAY_VERSION ?= v1.9.1
 # Namespace the manifests deploy into (k8s/base/kustomization.yaml)
 NS := fiori
 # Tags must match docker-compose.yml and k8s/base/*-deployment.yml
@@ -55,6 +57,11 @@ k8s-deploy:
 	kubectl -n $(NS) rollout status deployment/po-fiori-app-v4 --timeout=180s
 	@echo "Fiori PO app:    kubectl -n $(NS) port-forward svc/po-fiori-app $(APP_PORT):8080, then http://localhost:$(APP_PORT)/index.html"
 	@echo "Fiori PO app V4: kubectl -n $(NS) port-forward svc/po-fiori-app-v4 $(APP_V4_PORT):8080, then http://localhost:$(APP_V4_PORT)/index.html"
+
+# Envoy Gateway and the Gateway API CRDs, for OVERLAY=gateway. Once per cluster.
+k8s-gateway-controller:
+	kubectl apply --server-side -f https://github.com/envoyproxy/gateway/releases/download/$(ENVOY_GATEWAY_VERSION)/install.yaml
+	kubectl -n envoy-gateway-system wait deployment/envoy-gateway --for=condition=Available --timeout=5m
 
 k8s-clean:
 	kubectl delete -k k8s/overlays/$(OVERLAY) --ignore-not-found
