@@ -51,6 +51,9 @@ Manifests are in [k8s/](k8s/): a Deployment and a Service each for the OData ser
 - A local cluster: [Docker Desktop's built-in Kubernetes](https://docs.docker.com/desktop/use-desktop/kubernetes/), [minikube](https://minikube.sigs.k8s.io/docs/start/), or [kind](https://kind.sigs.k8s.io/docs/user/quick-start/)
 - [Docker](https://docs.docker.com/get-started/get-docker/) with [Compose](https://docs.docker.com/compose/install/) (bundled with Docker Desktop for Mac/Windows, or as a separate plugin on plain Docker Engine)
 
+> [!TIP]
+> `make k8s-deploy` does steps 1 and 2 for the cluster your current `kubectl` context points at (minikube, kind, or Docker Desktop), and `make k8s-undeploy` does step 4. The steps below are what they run.
+
 ### 1. Build
 
 The Deployments set `imagePullPolicy: Never` and use `po-odata-server:1.0.0` and `po-fiori-app:1.0.0`, so those exact images must already exist in the _cluster's_ container runtime before you apply the manifests - not just in your regular `docker images`. How to get them there depends on the cluster:
