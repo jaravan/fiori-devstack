@@ -5,10 +5,11 @@ A SAPUI5/Fiori frontend backed by a from-scratch OData V2/V4 server, containeriz
 ## Components
 
 - [odata-server](odata-server/README.md) - the mock OData V2/V4 server
+- [frontend/poapp](frontend/poapp/README.md) - the Fiori Elements purchase order app, served by nginx, which proxies `/odata/` to the OData server and `/resources/` to the UI5 CDN
 
 ## Kubernetes
 
-Manifests are in [k8s/](k8s/): `odata-deployment.yml` and `odata-service.yml` (currently a plain `ClusterIP` Service - `NodePort` is commented out in the manifest for now).
+Manifests are in [k8s/](k8s/): a Deployment and a Service each for the OData server (`po-odata-*.yml`) and the Fiori app (`po-fiori-app-*.yml`). Both Services are plain `ClusterIP` - `NodePort` is commented out in the manifests for now.
 
 ### Prerequisites
 
@@ -18,35 +19,38 @@ Manifests are in [k8s/](k8s/): `odata-deployment.yml` and `odata-service.yml` (c
 
 ### 1. Build
 
-The Deployment sets `imagePullPolicy: Never` and pulls `po-odata-server:1.0.0`, so that exact image must already exist in the _cluster's_ container runtime before you apply the manifests - not just in your regular `docker images`. How to get it there depends on the cluster:
+The Deployments set `imagePullPolicy: Never` and use `po-odata-server:1.0.0` and `po-fiori-app:1.0.0`, so those exact images must already exist in the _cluster's_ container runtime before you apply the manifests - not just in your regular `docker images`. How to get them there depends on the cluster:
 
 ```sh
-# Build the image (tag matches docker-compose.yml, k8s/odata-deployment.yml)
-docker compose build po-odata-server
+# Build the images (tags match docker-compose.yml and k8s/*-deployment.yml)
+docker compose build
 ```
 
 - **Docker Desktop Kubernetes**: nothing further to do - it shares the same Docker daemon you just built into.
-- **minikube**: either build inside minikube's daemon (`eval $(minikube docker-env)` before the build), or load the image you already built: `minikube image load po-odata-server:1.0.0`.
-- **kind**: load the image into the cluster's nodes: `kind load docker-image po-odata-server:1.0.0`.
+- **minikube**: either build inside minikube's daemon (`eval $(minikube docker-env)` before the build), or load the images you already built: `minikube image load po-odata-server:1.0.0 po-fiori-app:1.0.0`.
+- **kind**: load the images into the cluster's nodes: `kind load docker-image po-odata-server:1.0.0 po-fiori-app:1.0.0`.
 
 ### 2. Deploy
 
 ```sh
 kubectl apply -f k8s/
-kubectl get pods,svc -l app=po-odata-server
+kubectl get pods,svc -l 'app in (po-odata-server,po-fiori-app)'
 ```
+
+nginx in the Fiori app resolves `po-odata-server` once at startup, so the app pod restarts until that Service exists. Applying the whole folder creates both at once, so this at most costs a restart.
 
 ### 3. Access
 
-The Service is `ClusterIP` (the default), so it's only reachable from inside the cluster unless you forward a port:
+The Services are `ClusterIP` (the default), so they're only reachable from inside the cluster unless you forward a port:
 
 ```sh
-kubectl port-forward svc/po-odata-server 3000:3000
+kubectl port-forward svc/po-fiori-app 8080:8080
+kubectl port-forward svc/po-odata-server 3000:3000   # optional, direct OData access
 ```
 
-Then the service is at `http://localhost:3000/odata/v2/PurchaseOrderSrv/` and `http://localhost:3000/odata/v4/PurchaseOrderSrv/`, same paths as `docker compose`.
+Then the app is at `http://localhost:8080/` and the OData service at `http://localhost:3000/odata/v2/PurchaseOrderSrv/` and `http://localhost:3000/odata/v4/PurchaseOrderSrv/`, same as `docker compose`. The app also serves OData itself under `http://localhost:8080/odata/`, so the second port-forward isn't needed to use it. The pod needs outbound internet access, because UI5 is loaded from `ui5.sap.com`.
 
-To expose it without port-forwarding, uncomment `type: NodePort` (and optionally pin `nodePort: 30080`) in `k8s/odata-service.yml`, then reach it via the cluster's node IP and assigned port - `minikube service po-odata-server --url` on minikube, or `kubectl get svc po-odata-server` for the port otherwise. On kind, NodePorts still won't reach the host unless the cluster was created with `extraPortMappings`.
+To expose them without port-forwarding, uncomment `type: NodePort` (and optionally pin `nodePort: 30081` / `30080`) in `k8s/po-fiori-app-service.yml` / `k8s/po-odata-service.yml`, then reach them via the cluster's node IP and assigned port - `minikube service po-fiori-app --url` on minikube, or `kubectl get svc` for the ports otherwise. On kind, NodePorts still won't reach the host unless the cluster was created with `extraPortMappings`.
 
 ### 4. Tear down
 
