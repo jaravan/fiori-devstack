@@ -1,5 +1,7 @@
 # Fiori on Kubernetes
 
+![make k8s-deploy builds the images and deploys both pods to minikube, a port-forward exposes the app, and the Fiori Elements List Report opens a purchase order served by the in-cluster OData server](img/hero.gif)
+
 A standalone Fiori development environment that runs entirely on your machine. A Fiori Elements app and its OData V2/V4 backend run as containers on Docker Compose or Kubernetes. No SAP system, no BTP account, no VPN.
 
 > [!NOTE]
