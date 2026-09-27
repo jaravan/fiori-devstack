@@ -191,4 +191,4 @@ The whole model and its data live in memory. The OData server's memory limit is 
 kubectl -n fiori set resources deployment/po-odata-server --limits=memory=2Gi
 ```
 
-A `startupProbe` gives a large model up to 5 minutes to load before the liveness probe takes over. Serve your own model with `make k8s-deploy MODEL=YourSrv` (see [Use your own service](../README.md#use-your-own-service)).
+A `startupProbe` gives a large model up to 5 minutes to load before the liveness probe takes over. Serve your own model with `make k8s-up MODEL=YourSrv` on the Quick start cluster, or `make k8s-deploy MODEL=YourSrv OVERLAY=<the overlay you deployed>` on your own cluster (see [Use your own service](../README.md#use-your-own-service)). Leaving out `OVERLAY` redeploys `overlays/local`, which switches NodePort Services back to ClusterIP.

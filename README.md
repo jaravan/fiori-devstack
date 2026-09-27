@@ -62,8 +62,8 @@ The folder name is the service name: `/odata/v2/YourSrv/` and `/odata/v4/YourSrv
 # Docker Compose
 MODEL=YourSrv docker compose up -d --wait po-odata-server
 
-# Kubernetes (builds the model into an image, so there is no size limit)
-make k8s-deploy MODEL=YourSrv
+# Kubernetes (the make k8s-up cluster; builds the model into an image, so there is no size limit)
+make k8s-up MODEL=YourSrv
 ```
 
 The Fiori apps in this repo are built for `PurchaseOrderSrv`. With another model, call the OData endpoints directly or point your own app at them.

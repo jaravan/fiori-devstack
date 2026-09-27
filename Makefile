@@ -3,10 +3,11 @@
 PORT ?= 3000
 APP_PORT ?= 8080
 APP_V4_PORT ?= 8081
-# Folder under models/ to serve; also the service name (make k8s-deploy MODEL=YourSrv)
+# Folder under models/ to serve; also the service name (make k8s-up MODEL=YourSrv)
 MODEL ?= PurchaseOrderSrv
-# Kustomize overlay to deploy: local (port-forward to reach the apps), nodeport, or gateway
-# (needs make k8s-gateway-controller once)
+# Kustomize overlay under k8s/overlays for k8s-deploy and k8s-clean: local (port-forward to
+# reach the apps), nodeport, published (GHCR images), gateway or nodeport-gateway (both need
+# make k8s-gateway-controller once). k8s-up picks nodeport or nodeport-gateway itself.
 OVERLAY ?= local
 ENVOY_GATEWAY_VERSION ?= v1.9.1
 # The local kind cluster of make k8s-up. Kubernetes 1.34 still runs on cgroup v1 hosts (like
