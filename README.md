@@ -89,6 +89,7 @@ k8s/
   overlays/
     local/             # base + images built locally (imagePullPolicy: Never); ClusterIP Services
     nodeport/          # local + the Services on NodePorts 30081 (V2), 30082 (V4), 30080 (OData)
+    published/         # base + the images released to GHCR (.github/workflows/publish.yml)
 ```
 
 Everything goes into the `fiori` namespace, which enforces the [restricted Pod Security Standard](https://kubernetes.io/docs/concepts/security/pod-security-standards/#restricted). Deploy an overlay, not the base.

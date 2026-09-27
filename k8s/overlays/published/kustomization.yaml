@@ -1,0 +1,21 @@
+# The images released to GHCR by .github/workflows/publish.yml, pulled like any other image:
+# nothing to build. Serves the sample model; for your own model use overlays/local.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+images:
+  - name: po-odata-server
+    newName: ghcr.io/jaravan/po-odata-server
+    newTag: 1.0.0
+  - name: po-odata-model
+    newName: ghcr.io/jaravan/po-odata-model
+    newTag: 1.0.0
+  - name: po-fiori-app
+    newName: ghcr.io/jaravan/po-fiori-app
+    newTag: 1.0.0
+  - name: po-fiori-app-v4
+    newName: ghcr.io/jaravan/po-fiori-app-v4
+    newTag: 1.0.0
