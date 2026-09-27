@@ -1,0 +1,28 @@
+name: manifests
+
+# Schema check (kubeconform) and best-practice lint (kube-linter) for k8s/
+on:
+  push:
+    branches: [main]
+    paths:
+      - "k8s/**"
+      - ".github/workflows/manifests.yml"
+  pull_request:
+    paths:
+      - "k8s/**"
+      - ".github/workflows/manifests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: kubeconform
+        run: docker run --rm -v "$PWD/k8s:/k8s" ghcr.io/yannh/kubeconform:v0.8.0 -strict -summary /k8s
+
+      - name: kube-linter
+        run: docker run --rm -v "$PWD/k8s:/k8s" stackrox/kube-linter:v0.8.3 lint /k8s

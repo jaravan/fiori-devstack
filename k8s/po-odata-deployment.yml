@@ -14,6 +14,10 @@ spec:
       labels:
         app: po-odata-server
     spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       # The server image has no model. The model image (models/Dockerfile) is copied into a
       # shared volume first; unlike a ConfigMap it has no size limit, so real models fit.
       initContainers:
@@ -21,6 +25,14 @@ spec:
           image: po-odata-model:1.0.0
           imagePullPolicy: Never
           command: ["cp", "-r", "/models/.", "/shared/"]
+          # The model image runs as nobody (65534) and only writes to the shared volume
+          securityContext:
+            runAsUser: 65534
+            runAsGroup: 65534
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
           volumeMounts:
             - name: models
               mountPath: /shared
@@ -46,6 +58,14 @@ spec:
             # service name, e.g. /odata/v2/PurchaseOrderSrv/
             - name: MODEL_DIR
               value: /models
+          # The node user of the image (1000); the server writes nothing to disk
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
           volumeMounts:
             - name: models
               mountPath: /models

@@ -14,6 +14,10 @@ spec:
       labels:
         app: po-fiori-app
     spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: po-fiori-app
           image: po-fiori-app:1.0.0
@@ -42,3 +46,17 @@ spec:
             limits:
               cpu: 200m
               memory: 64Mi
+          # nginx-unprivileged runs as uid 101 and only writes to /tmp (pid and temp files)
+          securityContext:
+            runAsUser: 101
+            runAsGroup: 101
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
