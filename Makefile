@@ -2,9 +2,10 @@
 
 PORT ?= 3000
 APP_PORT ?= 8080
+APP_V4_PORT ?= 8081
 SERVICE_NAME ?= PurchaseOrderSrv
 # Tags must match docker-compose.yml and k8s/*-deployment.yml
-IMAGES := po-odata-server:1.0.0 po-fiori-app:1.0.0
+IMAGES := po-odata-server:1.0.0 po-fiori-app:1.0.0 po-fiori-app-v4:1.0.0
 
 start-odata:
 	cd odata-server && yarn run start
@@ -20,6 +21,7 @@ start-compose:
 	@echo "odata:    		http://localhost:$(PORT)/odata/v2/$(SERVICE_NAME)"
 	@echo "odata v4: 		http://localhost:$(PORT)/odata/v4/$(SERVICE_NAME)"
 	@echo "Fiori PO app:    http://localhost:$(APP_PORT)/index.html"
+	@echo "Fiori PO app V4: http://localhost:$(APP_V4_PORT)/index.html"
 
 stop-compose:
 	docker compose down
@@ -40,7 +42,9 @@ k8s-deploy:
 	kubectl apply -f k8s/
 	kubectl rollout status deployment/po-odata-server --timeout=180s
 	kubectl rollout status deployment/po-fiori-app --timeout=180s
+	kubectl rollout status deployment/po-fiori-app-v4 --timeout=180s
 	@echo "Fiori PO app:    kubectl port-forward svc/po-fiori-app $(APP_PORT):8080, then http://localhost:$(APP_PORT)/index.html"
+	@echo "Fiori PO app V4: kubectl port-forward svc/po-fiori-app-v4 $(APP_V4_PORT):8080, then http://localhost:$(APP_V4_PORT)/index.html"
 
 k8s-undeploy:
 	kubectl delete -f k8s/ --ignore-not-found
