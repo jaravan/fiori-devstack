@@ -37,6 +37,8 @@ make k8s-up     # creates a local kind cluster and deploys everything to it
 
 `make k8s-down` deletes the cluster. Run `make k8s-up` again after a change: it reuses the cluster and redeploys.
 
+`make k8s-up GATEWAY=1` also puts a [Gateway](#3-access) in front, one entry point that routes by hostname: http://poapp.localhost:8090/index.html and http://poappv4.localhost:8090/index.html. It installs Envoy Gateway first, so it takes a minute or two longer.
+
 Without Kubernetes, `make start-compose` runs the same stack on Docker Compose, on the same ports (stop it with `make stop-compose`). Use one or the other: both need ports 8080 and 8081.
 
 On every push, CI runs both apps' OPA tests against `make start-compose`, and against `make k8s-deploy` on a kind cluster, where they run once through the NodePorts and once through the Gateway ([e2e.yml](.github/workflows/e2e.yml)). The manifests are also checked with kubeconform and kube-linter ([manifests.yml](.github/workflows/manifests.yml)). To run the tests locally:
@@ -181,7 +183,7 @@ The URLs are the same as in the [Quick start](#quick-start). Each app also proxi
 
 ![make k8s-deploy OVERLAY=gateway on minikube; kubectl shows the Gateway programmed and the routes for poapp.localhost and poappv4.localhost; the V2 app and then the V4 app open the same purchase order through the Gateway](img/gateway.gif)
 
-It needs a Gateway API controller; `make k8s-gateway-controller` installs [Envoy Gateway](https://gateway.envoyproxy.io/) once per cluster. Envoy Gateway v1.9 needs Kubernetes 1.33 to 1.36 ([compatibility matrix](https://gateway.envoyproxy.io/news/releases/matrix/)); on an older cluster its install fails.
+On the kind cluster of the Quick start, `make k8s-up GATEWAY=1` does all of this. On another cluster: it needs a Gateway API controller; `make k8s-gateway-controller` installs [Envoy Gateway](https://gateway.envoyproxy.io/) once per cluster. Envoy Gateway v1.9 needs Kubernetes 1.33 to 1.36 ([compatibility matrix](https://gateway.envoyproxy.io/news/releases/matrix/)); on an older cluster its install fails.
 
 ```sh
 make k8s-gateway-controller

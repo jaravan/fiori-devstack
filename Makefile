@@ -74,13 +74,29 @@ k8s-deploy:
 
 # Zero-setup Kubernetes: a local kind cluster (created once, reused after) with the apps on
 # NodePorts mapped to localhost by k8s/kind-config.yml. Needs Docker, kubectl and kind.
+# GATEWAY=1 also installs Envoy Gateway and puts the Gateway in front, on localhost:8090.
 k8s-up:
 	@kind get clusters 2>/dev/null | grep -qx $(KIND_CLUSTER) \
 	  || kind create cluster --name $(KIND_CLUSTER) --image $(KIND_NODE_IMAGE) --config k8s/kind-config.yml
 	kubectl config use-context kind-$(KIND_CLUSTER)
+ifdef GATEWAY
+	$(MAKE) --no-print-directory k8s-gateway-controller
+	$(MAKE) --no-print-directory k8s-deploy OVERLAY=nodeport-gateway
+	kubectl -n $(NS) wait gateway/fiori --for=condition=Programmed --timeout=3m
+	kubectl -n envoy-gateway-system wait deployment \
+	  -l gateway.envoyproxy.io/owning-gateway-name=fiori --for=condition=Available --timeout=3m
+	@echo "Through the Gateway:"
+	@echo "  Fiori PO app:    http://poapp.localhost:8090/index.html"
+	@echo "  Fiori PO app V4: http://poappv4.localhost:8090/index.html"
+	@echo "  OData:           http://odata.localhost:8090/odata/v4/$(MODEL)/"
+	@echo "Directly:"
+	@echo "  Fiori PO app:    http://localhost:8080/index.html"
+	@echo "  Fiori PO app V4: http://localhost:8081/index.html"
+else
 	$(MAKE) --no-print-directory k8s-deploy OVERLAY=nodeport
 	@echo "Fiori PO app:    http://localhost:8080/index.html"
 	@echo "Fiori PO app V4: http://localhost:8081/index.html"
+endif
 
 k8s-down:
 	kind delete cluster --name $(KIND_CLUSTER)
