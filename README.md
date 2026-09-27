@@ -1,5 +1,10 @@
 # Fiori on Kubernetes
 
+[![e2e](https://github.com/jaravan/fiori-on-k8s/actions/workflows/e2e.yml/badge.svg)](https://github.com/jaravan/fiori-on-k8s/actions/workflows/e2e.yml)
+[![odata-server tests](https://github.com/jaravan/fiori-on-k8s/actions/workflows/odata-server-tests.yml/badge.svg)](https://github.com/jaravan/fiori-on-k8s/actions/workflows/odata-server-tests.yml)
+[![manifests](https://github.com/jaravan/fiori-on-k8s/actions/workflows/manifests.yml/badge.svg)](https://github.com/jaravan/fiori-on-k8s/actions/workflows/manifests.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 ![make k8s-up creates a local kind cluster and deploys the OData server and both Fiori apps; kubectl shows the pods running and the NodePort Services; the V2 app on localhost:8080 and then the V4 app on localhost:8081 open the same purchase order](img/hero.gif)
 
 A standalone Fiori development environment that runs entirely on your machine. Two Fiori Elements apps, one on OData V2 and one on V4, and the single backend that serves both run as containers on Docker Compose or Kubernetes. No SAP system, no BTP account, no VPN.
@@ -89,3 +94,7 @@ To run the OPA tests locally against a running stack:
 ```sh
 npx ui5-test-runner@5.14.1 --url http://localhost:8080/test/integration/opaTests.qunit.html --url http://localhost:8081/test/integration/opaTests.qunit.html
 ```
+
+## Contributing
+
+Issues and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).

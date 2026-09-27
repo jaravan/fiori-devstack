@@ -1,0 +1,38 @@
+name: Bug report
+description: Something doesn't work as described
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: setup
+    attributes:
+      label: Setup
+      options:
+        - make k8s-up
+        - make k8s-up GATEWAY=1
+        - make k8s-deploy on my own cluster
+        - Docker Compose
+        - odata-server on its own
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Docker version, and for Kubernetes the cluster (minikube, kind, Docker Desktop, ...) and `kubectl version`.
+      placeholder: Ubuntu 24.04 on WSL, Docker 29.8, kind v0.33.0, Kubernetes 1.34.11
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: For example `kubectl -n fiori logs deploy/po-odata-server`, `kubectl -n fiori get pods,svc`, or `docker compose logs`.
+      render: text
