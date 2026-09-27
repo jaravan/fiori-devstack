@@ -61,12 +61,12 @@ jobs:
           # Envoy Gateway v1.9 supports Kubernetes 1.33 to 1.36; kind v0.33 defaults to 1.37
           node_image: kindest/node:v1.36.4
           cluster_name: fiori
-          config: .github/kind-config.yml
+          config: k8s/kind-config.yml
 
       - run: make k8s-gateway-controller
 
       # Builds the images, loads them into kind, applies the nodeport-gateway overlay and waits
-      # for the rollouts. Its NodePorts are the ones .github/kind-config.yml maps to 8080/8081
+      # for the rollouts. Its NodePorts are the ones k8s/kind-config.yml maps to 8080/8081
       # (the apps) and 8090 (the Gateway).
       - run: make k8s-deploy OVERLAY=nodeport-gateway
 

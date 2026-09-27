@@ -1,4 +1,4 @@
-.PHONY: start-odata start-poapp dev-odata start-compose stop-compose k8s-images k8s-deploy k8s-gateway-controller k8s-clean
+.PHONY: start-odata start-poapp dev-odata start-compose stop-compose k8s-images k8s-deploy k8s-gateway-controller k8s-clean k8s-up k8s-down
 
 PORT ?= 3000
 APP_PORT ?= 8080
@@ -9,6 +9,10 @@ MODEL ?= PurchaseOrderSrv
 # (needs make k8s-gateway-controller once)
 OVERLAY ?= local
 ENVOY_GATEWAY_VERSION ?= v1.9.1
+# The local kind cluster of make k8s-up. Kubernetes 1.34 still runs on cgroup v1 hosts (like
+# older WSL setups) and is supported by Envoy Gateway, so the same cluster can run the Gateway.
+KIND_CLUSTER ?= fiori
+KIND_NODE_IMAGE ?= kindest/node:v1.34.11
 # Namespace the manifests deploy into (k8s/base/kustomization.yaml)
 NS := fiori
 # Tags must match docker-compose.yml and k8s/base/*-deployment.yml
@@ -63,8 +67,23 @@ k8s-deploy:
 	kubectl -n $(NS) rollout status deployment/po-odata-server --timeout=360s
 	kubectl -n $(NS) rollout status deployment/po-fiori-app --timeout=180s
 	kubectl -n $(NS) rollout status deployment/po-fiori-app-v4 --timeout=180s
-	@echo "Fiori PO app:    kubectl -n $(NS) port-forward svc/po-fiori-app $(APP_PORT):8080, then http://localhost:$(APP_PORT)/index.html"
-	@echo "Fiori PO app V4: kubectl -n $(NS) port-forward svc/po-fiori-app-v4 $(APP_V4_PORT):8080, then http://localhost:$(APP_V4_PORT)/index.html"
+	@if [ "$(OVERLAY)" = local ]; then \
+	  echo "Fiori PO app:    kubectl -n $(NS) port-forward svc/po-fiori-app $(APP_PORT):8080, then http://localhost:$(APP_PORT)/index.html"; \
+	  echo "Fiori PO app V4: kubectl -n $(NS) port-forward svc/po-fiori-app-v4 $(APP_V4_PORT):8080, then http://localhost:$(APP_V4_PORT)/index.html"; \
+	fi
+
+# Zero-setup Kubernetes: a local kind cluster (created once, reused after) with the apps on
+# NodePorts mapped to localhost by k8s/kind-config.yml. Needs Docker, kubectl and kind.
+k8s-up:
+	@kind get clusters 2>/dev/null | grep -qx $(KIND_CLUSTER) \
+	  || kind create cluster --name $(KIND_CLUSTER) --image $(KIND_NODE_IMAGE) --config k8s/kind-config.yml
+	kubectl config use-context kind-$(KIND_CLUSTER)
+	$(MAKE) --no-print-directory k8s-deploy OVERLAY=nodeport
+	@echo "Fiori PO app:    http://localhost:8080/index.html"
+	@echo "Fiori PO app V4: http://localhost:8081/index.html"
+
+k8s-down:
+	kind delete cluster --name $(KIND_CLUSTER)
 
 # Envoy Gateway and the Gateway API CRDs, for OVERLAY=gateway. Once per cluster.
 k8s-gateway-controller:
