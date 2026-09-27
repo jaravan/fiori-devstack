@@ -1,6 +1,6 @@
 # Fiori on Kubernetes
 
-![make k8s-deploy deploys the OData server and both Fiori apps to minikube behind a Gateway; kubectl shows the pods running and the routes for poapp.localhost and poappv4.localhost; the V2 app and then the V4 app open the same purchase order through the Gateway](img/hero.gif)
+![make k8s-up creates a local kind cluster and deploys the OData server and both Fiori apps; kubectl shows the pods running and the NodePort Services; the V2 app on localhost:8080 and then the V4 app on localhost:8081 open the same purchase order](img/hero.gif)
 
 A standalone Fiori development environment that runs entirely on your machine. Two Fiori Elements apps, one on OData V2 and one on V4, and the single backend that serves both run as containers on Docker Compose or Kubernetes. No SAP system, no BTP account, no VPN.
 
@@ -22,20 +22,22 @@ For quick UI work inside a single app, the fe-mockserver is still the simpler ch
 
 ## Quick start
 
-Needs [Docker](https://docs.docker.com/get-started/get-docker/) with Compose.
+Needs [Docker](https://docs.docker.com/get-started/get-docker/), [`kubectl`](https://kubernetes.io/docs/tasks/tools/) and [kind](https://kind.sigs.k8s.io/docs/user/quick-start/#installation).
 
 ```sh
-make start-compose   # or: docker compose up -d --build --wait
+make k8s-up     # creates a local kind cluster and deploys everything to it
 ```
 
 | What         | URL                                             |
 | ------------ | ----------------------------------------------- |
 | Fiori app V2 | http://localhost:8080/index.html                |
 | Fiori app V4 | http://localhost:8081/index.html                |
-| OData V2     | http://localhost:3000/odata/v2/PurchaseOrderSrv |
-| OData V4     | http://localhost:3000/odata/v4/PurchaseOrderSrv |
+| OData V2     | http://localhost:8080/odata/v2/PurchaseOrderSrv |
+| OData V4     | http://localhost:8081/odata/v4/PurchaseOrderSrv |
 
-Stop it with `make stop-compose` (or `docker compose down`).
+`make k8s-down` deletes the cluster. Run `make k8s-up` again after a change: it reuses the cluster and redeploys.
+
+Without Kubernetes, `make start-compose` runs the same stack on Docker Compose, on the same ports (stop it with `make stop-compose`). Use one or the other: both need ports 8080 and 8081.
 
 On every push, CI runs both apps' OPA tests against `make start-compose`, and against `make k8s-deploy` on a kind cluster, where they run once through the NodePorts and once through the Gateway ([e2e.yml](.github/workflows/e2e.yml)). The manifests are also checked with kubeconform and kube-linter ([manifests.yml](.github/workflows/manifests.yml)). To run the tests locally:
 
@@ -105,7 +107,7 @@ Everything goes into the `fiori` namespace, which enforces the [restricted Pod S
 - [Docker](https://docs.docker.com/get-started/get-docker/) with [Compose](https://docs.docker.com/compose/install/) (bundled with Docker Desktop for Mac/Windows, or as a separate plugin on plain Docker Engine)
 
 > [!TIP]
-> `make k8s-deploy` does steps 1 and 2 for the cluster your current `kubectl` context points at (minikube, kind, or Docker Desktop), and `make k8s-clean` does step 4. Both use `overlays/local`; pick another with `OVERLAY=nodeport`. The steps below are what they run.
+> `make k8s-up` (see [Quick start](#quick-start)) creates its own kind cluster from [k8s/kind-config.yml](k8s/kind-config.yml). For a cluster you already have, `make k8s-deploy` does steps 1 and 2 for the one your current `kubectl` context points at (minikube, kind, or Docker Desktop), and `make k8s-clean` does step 4. Both use `overlays/local`; pick another with `OVERLAY=nodeport`. The steps below are what they run.
 
 ### 1. Build
 
@@ -172,10 +174,14 @@ The URLs are the same as in the [Quick start](#quick-start). Each app also proxi
 
 - **Docker Desktop**: http://localhost:30081/index.html and http://localhost:30082/index.html
 - **minikube**: `minikube service -n fiori po-fiori-app --url` (or `po-fiori-app-v4`)
-- **kind**: only works if the cluster was created with `extraPortMappings`, like [.github/kind-config.yml](.github/kind-config.yml), which CI uses to reach them on 8080/8081
+- **kind**: only works if the cluster was created with `extraPortMappings`, like [k8s/kind-config.yml](k8s/kind-config.yml), which CI uses to reach them on 8080/8081
 - **Others**: the node IP plus the node port
 
-**Through a Gateway:** `overlays/gateway` puts one [Gateway API](https://gateway-api.sigs.k8s.io/) entry point in front of everything, routed by hostname. It needs a Gateway API controller; `make k8s-gateway-controller` installs [Envoy Gateway](https://gateway.envoyproxy.io/) once per cluster. Envoy Gateway v1.9 needs Kubernetes 1.33 to 1.36 ([compatibility matrix](https://gateway.envoyproxy.io/news/releases/matrix/)); on an older cluster its install fails.
+**Through a Gateway:** `overlays/gateway` puts one [Gateway API](https://gateway-api.sigs.k8s.io/) entry point in front of everything, routed by hostname.
+
+![make k8s-deploy OVERLAY=gateway on minikube; kubectl shows the Gateway programmed and the routes for poapp.localhost and poappv4.localhost; the V2 app and then the V4 app open the same purchase order through the Gateway](img/gateway.gif)
+
+It needs a Gateway API controller; `make k8s-gateway-controller` installs [Envoy Gateway](https://gateway.envoyproxy.io/) once per cluster. Envoy Gateway v1.9 needs Kubernetes 1.33 to 1.36 ([compatibility matrix](https://gateway.envoyproxy.io/news/releases/matrix/)); on an older cluster its install fails.
 
 ```sh
 make k8s-gateway-controller
@@ -199,7 +205,7 @@ Browsers resolve `*.localhost` to your machine. Envoy serves the Gateway through
     -l gateway.envoyproxy.io/owning-gateway-name=fiori -o jsonpath='{.items[0].metadata.name}') 8888:80
   ```
 
-  Or, on a kind cluster created with [.github/kind-config.yml](.github/kind-config.yml), deploy `OVERLAY=nodeport-gateway`: Envoy is then on NodePort 30090, mapped to host port 8090 (http://poapp.localhost:8090/index.html), with no port-forward. This is what CI tests.
+  Or, on a kind cluster created with [k8s/kind-config.yml](k8s/kind-config.yml), deploy `OVERLAY=nodeport-gateway`: Envoy is then on NodePort 30090, mapped to host port 8090 (http://poapp.localhost:8090/index.html), with no port-forward. This is what CI tests.
 
 `gatewayclass.yml` is the only file specific to Envoy Gateway; for another implementation, change its `controllerName`.
 
