@@ -5,10 +5,12 @@ on:
     branches: [main]
     paths:
       - "odata-server/**"
+      - "models/**"
       - ".github/workflows/odata-server-tests.yml"
   pull_request:
     paths:
       - "odata-server/**"
+      - "models/**"
       - ".github/workflows/odata-server-tests.yml"
 
 permissions:

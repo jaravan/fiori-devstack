@@ -14,6 +14,23 @@ spec:
       labels:
         app: po-odata-server
     spec:
+      # The server image has no model. The model image (models/Dockerfile) is copied into a
+      # shared volume first; unlike a ConfigMap it has no size limit, so real models fit.
+      initContainers:
+        - name: model
+          image: po-odata-model:1.0.0
+          imagePullPolicy: Never
+          command: ["cp", "-r", "/models/.", "/shared/"]
+          volumeMounts:
+            - name: models
+              mountPath: /shared
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
       containers:
         - name: po-odata-server
           image: po-odata-server:1.0.0
@@ -25,22 +42,41 @@ spec:
           env:
             - name: PORT
               value: "3000"
+            # The folder name is also the service name: /odata/v2/PurchaseOrderSrv/
+            - name: MODEL_DIR
+              value: /models/PurchaseOrderSrv
+          volumeMounts:
+            - name: models
+              mountPath: /models
+              readOnly: true
+          # /healthz answers only once the model is loaded. Allow up to 5 minutes for a
+          # large model before the liveness probe takes over.
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: 3000
+            periodSeconds: 2
+            failureThreshold: 150
           readinessProbe:
             httpGet:
               path: /healthz
               port: 3000
-            initialDelaySeconds: 3
             periodSeconds: 10
           livenessProbe:
             httpGet:
               path: /healthz
               port: 3000
-            initialDelaySeconds: 5
             periodSeconds: 15
+          # The whole model and its data live in memory. Sized for real service models;
+          # raise it for bigger ones, e.g.:
+          #   kubectl set resources deployment/po-odata-server --limits=memory=2Gi
           resources:
             requests:
-              cpu: 50m
-              memory: 64Mi
+              cpu: 100m
+              memory: 256Mi
             limits:
-              cpu: 200m
-              memory: 128Mi
+              cpu: "1"
+              memory: 1Gi
+      volumes:
+        - name: models
+          emptyDir: {}

@@ -60,11 +60,13 @@ Manifests are in [k8s/](k8s/): a Deployment and a Service each for the OData ser
 
 ### 1. Build
 
-The Deployments set `imagePullPolicy: Never` and use `po-odata-server:1.0.0`, `po-fiori-app:1.0.0`, and `po-fiori-app-v4:1.0.0`, so those exact images must already exist in the _cluster's_ container runtime before you apply the manifests - not just in your regular `docker images`. How to get them there depends on the cluster:
+The Deployments set `imagePullPolicy: Never` and use `po-odata-server:1.0.0`, `po-odata-model:1.0.0`, `po-fiori-app:1.0.0`, and `po-fiori-app-v4:1.0.0`, so those exact images must already exist in the _cluster's_ container runtime before you apply the manifests - not just in your regular `docker images`. How to get them there depends on the cluster:
 
 ```sh
 # Build the images (tags match docker-compose.yml and k8s/*-deployment.yml)
 docker compose build
+# The model image: the server image has no model; an init container copies this one in
+docker build -t po-odata-model:1.0.0 models
 ```
 
 - **Docker Desktop Kubernetes**: nothing further to do - it shares the same Docker daemon you just built into.
@@ -74,25 +76,27 @@ docker compose build
     ```sh
     eval $(minikube docker-env)
     docker compose build
+    docker build -t po-odata-model:1.0.0 models
     ```
 
   - Load the images you already built:
 
     ```sh
-    minikube image load po-odata-server:1.0.0 po-fiori-app:1.0.0 po-fiori-app-v4:1.0.0
+    minikube image load po-odata-server:1.0.0 po-odata-model:1.0.0 po-fiori-app:1.0.0 po-fiori-app-v4:1.0.0
     ```
 
   - If `minikube image load` fails with `blob sha256:... not found` (Docker's containerd image store), stream each image in instead:
 
     ```sh
     docker save po-odata-server:1.0.0 | minikube ssh --native-ssh=false 'docker load'
+    docker save po-odata-model:1.0.0  | minikube ssh --native-ssh=false 'docker load'
     docker save po-fiori-app:1.0.0    | minikube ssh --native-ssh=false 'docker load'
     docker save po-fiori-app-v4:1.0.0 | minikube ssh --native-ssh=false 'docker load'
     ```
 
-  Check that all three images are there with `minikube image ls | grep po-`.
+  Check that all four images are there with `minikube image ls | grep po-`.
 
-- **kind**: load the images into the cluster's nodes: `kind load docker-image po-odata-server:1.0.0 po-fiori-app:1.0.0 po-fiori-app-v4:1.0.0`.
+- **kind**: load the images into the cluster's nodes: `kind load docker-image po-odata-server:1.0.0 po-odata-model:1.0.0 po-fiori-app:1.0.0 po-fiori-app-v4:1.0.0`.
 
 ### 2. Deploy
 

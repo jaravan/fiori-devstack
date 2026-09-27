@@ -6,10 +6,12 @@ services:
     # which is what the container already listens on. One container serves both flavours of the same model:
     #   /odata/v2/PurchaseOrderSrv/  (what the Fiori Elements V2 frontend talks to)
     #   /odata/v4/PurchaseOrderSrv/
+    # The image has no model: ./models is mounted read-only and MODEL picks the folder
+    # to serve (`MODEL=YourSrv docker compose up`). The folder name is also the service name.
+    volumes:
+      - ./models:/models:ro
     environment:
-      # Matches the Dockerfile default - spelled out here since this is where you'd change
-      # it to point at a different bundled model.
-      MODEL_DIR: /app/model/PurchaseOrderSrv
+      MODEL_DIR: /models/${MODEL:-PurchaseOrderSrv}
     ports:
       # Same host port as `yarn start` / the plain `docker run` in the README.
       - "3000:3000"
@@ -18,7 +20,10 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
-      start_period: 5s
+      # /healthz answers once the model is loaded; give large models time to parse.
+      # A passing check still marks it healthy immediately.
+      start_period: 120s
+      start_interval: 2s
     restart: unless-stopped
   po-fiori-app:
     build: ./frontend/poapp
