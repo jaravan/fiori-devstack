@@ -1,44 +1,21 @@
-## Application Details
-|               |
-| ------------- |
-|**Generation Date and Time**<br>Sat Sep 26 2026 16:22:58 GMT+0300 (Eastern European Summer Time)|
-|**App Generator**<br>@sap/generator-fiori-elements|
-|**App Generator Version**<br>1.15.0|
-|**Generation Platform**<br>Visual Studio Code|
-|**Template Used**<br>List Report Page V2|
-|**Service Type**<br>OData Url|
-|**Service URL**<br>http://localhost:3000/odata/v2/PurchaseOrderSrv/|
-|**Module Name**<br>poapp|
-|**Application Title**<br>Purchase Orders|
-|**Namespace**<br>p2p|
-|**UI5 Theme**<br>sap_horizon|
-|**UI5 Version**<br>1.152.0|
-|**Enable Code Assist Libraries**<br>False|
-|**Enable TypeScript**<br>False|
-|**Add Eslint configuration**<br>False|
-|**Main Entity**<br>PurchaseOrderSet|
-|**Navigation Entity**<br>None|
+# poapp
 
-## poapp
+Fiori Elements (OData V2) List Report and Object Page for purchase orders, backed by [odata-server](../../odata-server/README.md) at `/odata/v2/PurchaseOrderSrv/`.
 
-Purchase Order List Report
+## Run
 
-### Starting the generated app
+| Command           | Backend                                           | Use it for                            |
+| ----------------- | ------------------------------------------------- | ------------------------------------- |
+| `yarn start`      | odata-server on `localhost:3000` (start it first) | UI work against the real mock backend |
+| `yarn start-mock` | fe-mockserver, generated data, no server needed   | quick UI work on the app alone        |
+| `yarn build`      | -                                                 | builds `dist/`, which nginx serves    |
 
--   This app has been generated using the SAP Fiori tools - App Generator, as part of the SAP Fiori tools suite.  In order to launch the generated app, simply run the following from the generated app root folder:
+`yarn start` opens the app in a local launchpad sandbox; `yarn start-noflp` opens it standalone. From the repo root, `make start-poapp` does the same as `yarn start`.
 
-```
-    yarn start
-```
+In Docker Compose and Kubernetes the app is served from `dist/` by nginx instead; see [nginx.conf](nginx.conf) and the [root README](../../README.md).
 
-- It is also possible to run the application using mock data that reflects the OData Service URL supplied during application generation.  In order to run the application with Mock Data, run the following from the generated app root folder:
+## Where things are
 
-```
-    yarn start-mock
-```
-
-#### Pre-requisites:
-
-1. Active NodeJS LTS (Long Term Support) version and Yarn via Corepack (`corepack enable`).  (See https://nodejs.org)
-
-
+- [webapp/manifest.json](webapp/manifest.json) - data source, routing, and `minUI5Version`
+- [webapp/annotations/annotation.xml](webapp/annotations/annotation.xml) - the UI: list columns, filters, header, and Object Page sections
+- [nginx.conf](nginx.conf) - `/odata/` proxy and the UI5 CDN version; keep that version in sync with `minUI5Version`
