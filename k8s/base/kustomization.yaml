@@ -7,7 +7,7 @@ namespace: fiori
 
 labels:
   - pairs:
-      app.kubernetes.io/part-of: fiori-on-k8s
+      app.kubernetes.io/part-of: fiori-devstack
     includeTemplates: true
 
 resources:

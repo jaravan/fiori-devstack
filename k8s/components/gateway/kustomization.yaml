@@ -12,7 +12,7 @@ kind: Component
 
 labels:
   - pairs:
-      app.kubernetes.io/part-of: fiori-on-k8s
+      app.kubernetes.io/part-of: fiori-devstack
 
 resources:
   - gatewayclass.yml

@@ -1,6 +1,6 @@
 # Contributing
 
-Issues and pull requests are welcome. For a bug, a feature, or a `metadata.xml` the server can't handle, [open an issue](https://github.com/jaravan/fiori-on-k8s/issues/new/choose) first.
+Issues and pull requests are welcome. For a bug, a feature, or a `metadata.xml` the server can't handle, [open an issue](https://github.com/jaravan/fiori-devstack/issues/new/choose) first.
 
 ## Set up
 

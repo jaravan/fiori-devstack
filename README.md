@@ -1,8 +1,8 @@
-# Fiori on Kubernetes
+# Fiori DevStack
 
-[![e2e](https://github.com/jaravan/fiori-on-k8s/actions/workflows/e2e.yml/badge.svg)](https://github.com/jaravan/fiori-on-k8s/actions/workflows/e2e.yml)
-[![odata-server tests](https://github.com/jaravan/fiori-on-k8s/actions/workflows/odata-server-tests.yml/badge.svg)](https://github.com/jaravan/fiori-on-k8s/actions/workflows/odata-server-tests.yml)
-[![manifests](https://github.com/jaravan/fiori-on-k8s/actions/workflows/manifests.yml/badge.svg)](https://github.com/jaravan/fiori-on-k8s/actions/workflows/manifests.yml)
+[![e2e](https://github.com/jaravan/fiori-devstack/actions/workflows/e2e.yml/badge.svg)](https://github.com/jaravan/fiori-devstack/actions/workflows/e2e.yml)
+[![odata-server tests](https://github.com/jaravan/fiori-devstack/actions/workflows/odata-server-tests.yml/badge.svg)](https://github.com/jaravan/fiori-devstack/actions/workflows/odata-server-tests.yml)
+[![manifests](https://github.com/jaravan/fiori-devstack/actions/workflows/manifests.yml/badge.svg)](https://github.com/jaravan/fiori-devstack/actions/workflows/manifests.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
 ![make k8s-up creates a local kind cluster and deploys the OData server and both Fiori apps; kubectl shows the pods running and the NodePort Services; the V2 app on localhost:8080 and then the V4 app on localhost:8081 open the same purchase order](img/hero.gif)

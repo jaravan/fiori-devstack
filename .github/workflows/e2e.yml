@@ -90,5 +90,5 @@ jobs:
         run: |
           kubectl -n fiori get pods,services,gateway,httproute
           kubectl -n fiori describe pods
-          kubectl -n fiori logs --all-containers --prefix -l app.kubernetes.io/part-of=fiori-on-k8s
+          kubectl -n fiori logs --all-containers --prefix -l app.kubernetes.io/part-of=fiori-devstack
           kubectl -n envoy-gateway-system get pods,services
