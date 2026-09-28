@@ -1,6 +1,6 @@
 # Kubernetes
 
-The fastest way in is the [Quick start](../README.md#quick-start): `make k8s-up` creates a local kind cluster and deploys everything. This page is the reference for the rest: the manifests, the make targets, other clusters, and the Gateway.
+The fastest way in is [`make k8s-up`](../README.md#on-kubernetes), which creates a local kind cluster and deploys everything. This page is the reference for the rest: the manifests, the make targets, other clusters, and the Gateway.
 
 - [Manifests](#manifests)
 - [Make targets](#make-targets)
@@ -69,6 +69,7 @@ docker build -t po-odata-model:1.0.0 models
 
 - **Docker Desktop Kubernetes**: nothing further to do - it shares the same Docker daemon you just built into.
 - **minikube**: use one of these options:
+
   - Build straight into minikube's Docker daemon (minikube with the Docker runtime):
 
     ```sh
@@ -124,7 +125,7 @@ kubectl -n fiori port-forward svc/po-fiori-app-v4 8081:8080
 kubectl -n fiori port-forward svc/po-odata-server 3000:3000   # optional
 ```
 
-The URLs are the same as in the [Quick start](../README.md#quick-start). Each app also proxies OData under its own `/odata/`, so the OData port-forward is only for direct access.
+The URLs are the same as for [`make k8s-up`](../README.md#on-kubernetes). Each app also proxies OData under its own `/odata/`, so the OData port-forward is only for direct access.
 
 **Without port-forwarding (NodePort):** deploy `overlays/nodeport` (`make k8s-deploy OVERLAY=nodeport`). The apps are then on node ports 30081 (V2) and 30082 (V4), and the OData server on 30080:
 
@@ -163,7 +164,7 @@ Kubernetes only describes the routing (the `Gateway` and `HTTPRoute` resources i
 - **A supported Kubernetes version.** Envoy Gateway v1.9 needs Kubernetes 1.33 to 1.36 ([compatibility matrix](https://gateway.envoyproxy.io/news/releases/matrix/)); on an older cluster its install fails.
 - **A way in from your machine.** Envoy serves the Gateway through a `LoadBalancer` Service, which laptop clusters don't provide by themselves.
 
-**On the kind cluster of the Quick start**, `make k8s-up GATEWAY=1` does all of this: the apps are then on http://poapp.localhost:8090/index.html and http://poappv4.localhost:8090/index.html (Envoy on NodePort 30090, mapped to host port 8090). This is also what CI tests.
+**On the kind cluster of `make k8s-up`**, `make k8s-up GATEWAY=1` does all of this: the apps are then on http://poapp.localhost:8090/index.html and http://poappv4.localhost:8090/index.html (Envoy on NodePort 30090, mapped to host port 8090). This is also what CI tests.
 
 **On another cluster:**
 
@@ -191,4 +192,4 @@ The whole model and its data live in memory. The OData server's memory limit is 
 kubectl -n fiori set resources deployment/po-odata-server --limits=memory=2Gi
 ```
 
-A `startupProbe` gives a large model up to 5 minutes to load before the liveness probe takes over. Serve your own model with `make k8s-up MODEL=YourSrv` on the Quick start cluster, or `make k8s-deploy MODEL=YourSrv OVERLAY=<the overlay you deployed>` on your own cluster (see [Use your own service](../README.md#use-your-own-service)). Leaving out `OVERLAY` redeploys `overlays/local`, which switches NodePort Services back to ClusterIP.
+A `startupProbe` gives a large model up to 5 minutes to load before the liveness probe takes over. Serve your own model with `make k8s-up MODEL=YourSrv`, or `make k8s-deploy MODEL=YourSrv OVERLAY=<the overlay you deployed>` on your own cluster (see [Use your own service](../README.md#use-your-own-service)). Leaving out `OVERLAY` redeploys `overlays/local`, which switches NodePort Services back to ClusterIP.
