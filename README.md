@@ -127,7 +127,11 @@ Reads and writes, `$filter`, `$orderby`, `$top`, `$skip`, `$select`, `$expand` (
 
 Actions and functions (V4) and function imports (V2) can be called, on both protocols: the server translates one into the other, logs each call with its parameters, and answers with what the return type allows. A model's `config.json` can say what an operation changes; in the sample apps, Approve sets an order's status to Approved.
 
-Not yet: drafts, ETags, `$apply` and server-driven paging. See the [odata-server README](odata-server/README.md) for details and the architecture.
+Not yet: drafts, ETags, `$apply` and server-driven paging.
+
+Derived values aren't recalculated: deleting an item leaves its order's total as it was, since the server stores what it's sent and has no business logic. SAP's fe-mockserver behaves the same unless you write hooks for it.
+
+See the [odata-server README](odata-server/README.md) for details and the architecture.
 
 ## Why not the fe-mockserver or CAP?
 
