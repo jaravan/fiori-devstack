@@ -40,6 +40,8 @@ services:
       timeout: 3s
       retries: 5
       start_period: 5s
+      # Check every second while starting, so --wait returns as soon as nginx is up
+      start_interval: 1s
     restart: unless-stopped
   po-fiori-app-v4:
     build: ./frontend/poappv4
@@ -56,4 +58,6 @@ services:
       timeout: 3s
       retries: 5
       start_period: 5s
+      # Check every second while starting, so --wait returns as soon as nginx is up
+      start_interval: 1s
     restart: unless-stopped
