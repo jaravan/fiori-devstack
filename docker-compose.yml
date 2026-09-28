@@ -12,6 +12,8 @@ services:
       - ./models:/models:ro
     environment:
       MODEL_DIR: /models/${MODEL:-PurchaseOrderSrv}
+      # Rows generated for each entity set without a data file; 0 leaves it empty
+      MOCK_ROWS: ${MOCK_ROWS:-20}
     ports:
       # Same host port as `yarn start` / the plain `docker run` in the README.
       - "3000:3000"

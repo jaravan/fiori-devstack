@@ -11,6 +11,6 @@ curl 'http://localhost:3000/odata/v2/Northwind/Products?$expand=Category,Supplie
 
 `metadata.xml` is OData.org's Northwind service, unmodified
 (https://services.odata.org/V4/Northwind/Northwind.svc/$metadata). `data/` holds a few rows of
-Microsoft's Northwind sample database for `Categories`, `Suppliers` and `Products`; the other
-entity sets start empty. The Northwind data is Copyright (c) Microsoft Corporation, published
+Microsoft's Northwind sample database for `Categories`, `Suppliers` and `Products`; the server
+generates mock data for the other entity sets. The Northwind data is Copyright (c) Microsoft Corporation, published
 under the MIT License in [microsoft/sql-server-samples](https://github.com/microsoft/sql-server-samples).

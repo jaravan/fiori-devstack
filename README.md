@@ -9,7 +9,7 @@
 
 A local Fiori development environment: a mock OData backend and two Fiori Elements apps (OData V2 and V4) running as containers on Docker Compose or Kubernetes. Bring your own service and app; no SAP system, BTP account or VPN needed.
 
-- **Your service, from its metadata.** Drop in its `metadata.xml` (V2 or V4) and some CSV files, and the server serves it as V2 and V4 at once, with no project or code around it. Its tests load the Northwind and TripPin metadata unmodified.
+- **Your service, from its metadata.** Drop in its `metadata.xml` (V2 or V4), and the server serves it as V2 and V4 at once, with no project or code around it. It generates mock data from the metadata, or serves your own CSV files. Its tests load the Northwind and TripPin metadata unmodified.
 - **Your app, pointed at it.** Change your Fiori app's OData proxy to the server to run it against the mock instead of the real service.
 
 Not affiliated with or endorsed by SAP.
@@ -71,7 +71,7 @@ Add a folder under `models/`:
 ```
 models/YourSrv/
   metadata.xml         # the service's $metadata, V2 or V4
-  data/                # optional, one file per entity set
+  data/                # optional, one file per entity set (the others get mock data)
     YourEntitySet.csv  # header row, ; or , separated (JSON also works)
 ```
 
@@ -79,11 +79,32 @@ models/YourSrv/
 make odata-up MODEL=YourSrv
 ```
 
-The folder name becomes the service name: `/odata/v2/YourSrv/` and `/odata/v4/YourSrv/`. Entity sets without a data file start empty. Writes are kept in memory until a restart resets them.
+The folder name becomes the service name: `/odata/v2/YourSrv/` and `/odata/v4/YourSrv/`. Writes are kept in memory until a restart resets them.
 
 `models/` has two examples: [PurchaseOrderSrv](models/PurchaseOrderSrv/) (a V2 document) and [Northwind](models/Northwind/) (a V4 document, try `MODEL=Northwind`). Northwind: metadata from [OData.org](https://services.odata.org), sample data © Microsoft, MIT License.
 
 Navigations the server can't join are disabled and logged at startup; the rest of the service still works.
+
+### Mock data
+
+Each entity set without a data file gets 20 generated rows, the same ones on every start. This is decided per entity set, so you can write files for some sets and let the rest be generated:
+
+- Values fit the metadata: MaxLength, Precision and Scale, enums and complex types.
+- Property names pick plausible values: a `Currency` holds EUR or USD, an `Email` an address, a `City` a city.
+- Foreign keys point at real rows, so navigation and `$expand` work, including items that belong to their order.
+
+`make odata-up MODEL=YourSrv MOCK_ROWS=50` changes the row count, and `MOCK_ROWS=0` turns generation off. A data file with only a header row keeps its entity set empty.
+
+To edit the generated data, write it to files:
+
+```sh
+make odata-up MODEL=YourSrv      # look at the generated data in your app
+make mock-data MODEL=YourSrv     # write it to models/YourSrv/data/
+# edit the files: realistic names, the statuses you need to test, edge cases
+make odata-up MODEL=YourSrv      # serves your edited files
+```
+
+`make mock-data` writes the same rows the server generates, as CSV files (JSON for complex values), and only for entity sets without a data file; it never overwrites one. From then on the server loads those files instead of generating. Delete a file to have that entity set generated again.
 
 ## Use your own app
 

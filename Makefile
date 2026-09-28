@@ -1,10 +1,14 @@
-.PHONY: odata-up odata-down start-odata start-poapp dev-odata start-compose stop-compose k8s-images k8s-deploy k8s-gateway-controller k8s-clean k8s-up k8s-down
+.PHONY: odata-up odata-down mock-data start-odata start-poapp dev-odata start-compose stop-compose k8s-images k8s-deploy k8s-gateway-controller k8s-clean k8s-up k8s-down
 
 PORT ?= 3000
 APP_PORT ?= 8080
 APP_V4_PORT ?= 8081
 # Folder under models/ to serve; also the service name (make k8s-up MODEL=YourSrv)
 MODEL ?= PurchaseOrderSrv
+# Rows the server generates for each entity set of the model without a data file (0: none),
+# on Docker (odata-up, start-compose), and the rows make mock-data writes. Kubernetes uses
+# the server's default of 20 (docs/kubernetes.md)
+MOCK_ROWS ?= 20
 # Kustomize overlay under k8s/overlays for k8s-deploy and k8s-clean: local (port-forward to
 # reach the apps), nodeport, published (GHCR images), gateway or nodeport-gateway (both need
 # make k8s-gateway-controller once). k8s-up picks nodeport or nodeport-gateway itself.
@@ -30,12 +34,19 @@ MINIKUBE_BUILD := minikube image build -t odata-server:1.0.0 odata-server \
 # Only the OData server, on Docker (make start-compose also starts the Fiori apps)
 odata-up:
 	@docker compose build -q po-odata-server
-	@MODEL=$(MODEL) docker compose up -d --wait po-odata-server
+	@MODEL=$(MODEL) MOCK_ROWS=$(MOCK_ROWS) docker compose up -d --wait po-odata-server
 	@echo "OData V2: http://localhost:$(PORT)/odata/v2/$(MODEL)/"
 	@echo "OData V4: http://localhost:$(PORT)/odata/v4/$(MODEL)/"
 
 odata-down:
 	docker compose down
+
+# Writes the mock data of models/$(MODEL) to its data/ folder, for the entity sets without a
+# data file (existing files are kept), so you can edit it
+mock-data:
+	@docker compose build -q po-odata-server
+	@docker run --rm --user "$$(id -u):$$(id -g)" -v "$(CURDIR)/models/$(MODEL):/model" \
+	  odata-server:1.0.0 node mock-data.js /model $(MOCK_ROWS)
 
 start-odata:
 	cd odata-server && yarn run start
@@ -49,7 +60,7 @@ dev-odata:
 # The OData server and both Fiori apps, on Docker: the quick start of the README
 start-compose:
 	@docker compose build -q
-	@MODEL=$(MODEL) docker compose up -d --wait
+	@MODEL=$(MODEL) MOCK_ROWS=$(MOCK_ROWS) docker compose up -d --wait
 	@echo "Fiori app V2: http://localhost:$(APP_PORT)/index.html"
 	@echo "Fiori app V4: http://localhost:$(APP_V4_PORT)/index.html"
 	@echo "OData V2:     http://localhost:$(PORT)/odata/v2/$(MODEL)/"
