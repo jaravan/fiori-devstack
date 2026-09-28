@@ -1,4 +1,4 @@
-.PHONY: start-odata start-poapp dev-odata start-compose stop-compose k8s-images k8s-deploy k8s-gateway-controller k8s-clean k8s-up k8s-down
+.PHONY: odata-up odata-down start-odata start-poapp dev-odata start-compose stop-compose k8s-images k8s-deploy k8s-gateway-controller k8s-clean k8s-up k8s-down
 
 PORT ?= 3000
 APP_PORT ?= 8080
@@ -27,6 +27,16 @@ MINIKUBE_BUILD := minikube image build -t po-odata-server:1.0.0 odata-server \
 	&& minikube image build -t po-fiori-app-v4:1.0.0 frontend/poappv4 \
 	&& minikube image build -t po-odata-model:1.0.0 --build-opt=opt=build-arg:MODEL=$(MODEL) models
 
+# Only the OData server, on Docker (make start-compose also starts the Fiori apps)
+odata-up:
+	@docker compose build -q po-odata-server
+	@MODEL=$(MODEL) docker compose up -d --wait po-odata-server
+	@echo "OData V2: http://localhost:$(PORT)/odata/v2/$(MODEL)/"
+	@echo "OData V4: http://localhost:$(PORT)/odata/v4/$(MODEL)/"
+
+odata-down:
+	docker compose down
+
 start-odata:
 	cd odata-server && yarn run start
 
@@ -36,12 +46,14 @@ start-poapp:
 dev-odata:
 	cd odata-server && yarn run dev
 
+# The OData server and both Fiori apps, on Docker: the quick start of the README
 start-compose:
-	docker compose up -d --build --wait
-	@echo "odata:    		http://localhost:$(PORT)/odata/v2/$(MODEL)"
-	@echo "odata v4: 		http://localhost:$(PORT)/odata/v4/$(MODEL)"
-	@echo "Fiori PO app:    http://localhost:$(APP_PORT)/index.html"
-	@echo "Fiori PO app V4: http://localhost:$(APP_V4_PORT)/index.html"
+	@docker compose build -q
+	@MODEL=$(MODEL) docker compose up -d --wait
+	@echo "Fiori app V2: http://localhost:$(APP_PORT)/index.html"
+	@echo "Fiori app V4: http://localhost:$(APP_V4_PORT)/index.html"
+	@echo "OData V2:     http://localhost:$(PORT)/odata/v2/$(MODEL)/"
+	@echo "OData V4:     http://localhost:$(PORT)/odata/v4/$(MODEL)/"
 
 stop-compose:
 	docker compose down
