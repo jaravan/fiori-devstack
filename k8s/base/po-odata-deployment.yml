@@ -50,7 +50,7 @@ spec:
       containers:
         - name: po-odata-server
           # Where the image comes from is up to the overlay (overlays/local: built locally)
-          image: po-odata-server:1.0.0
+          image: odata-server:1.0.0
           ports:
             - containerPort: 3000
           env:

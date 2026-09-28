@@ -22,7 +22,7 @@ jobs:
     strategy:
       matrix:
         include:
-          - name: po-odata-server
+          - name: odata-server
             context: odata-server
           - name: po-odata-model # the sample model; your own model you build yourself
             context: models

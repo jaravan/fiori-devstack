@@ -17,12 +17,12 @@ KIND_NODE_IMAGE ?= kindest/node:v1.34.11
 # Namespace the manifests deploy into (k8s/base/kustomization.yaml)
 NS := fiori
 # Tags must match docker-compose.yml and k8s/base/*-deployment.yml
-IMAGES := po-odata-server:1.0.0 po-odata-model:1.0.0 po-fiori-app:1.0.0 po-fiori-app-v4:1.0.0
+IMAGES := odata-server:1.0.0 po-odata-model:1.0.0 po-fiori-app:1.0.0 po-fiori-app-v4:1.0.0
 # Compose builds the server and apps; the model image is only used by Kubernetes
 BUILD := docker compose build && docker build -q -t po-odata-model:1.0.0 --build-arg MODEL=$(MODEL) models
 # minikube with containerd (its default runtime) has no Docker daemon for docker-env: build
 # inside the cluster instead (BuildKit takes build args as opt=build-arg:NAME=value)
-MINIKUBE_BUILD := minikube image build -t po-odata-server:1.0.0 odata-server \
+MINIKUBE_BUILD := minikube image build -t odata-server:1.0.0 odata-server \
 	&& minikube image build -t po-fiori-app:1.0.0 frontend/poapp \
 	&& minikube image build -t po-fiori-app-v4:1.0.0 frontend/poappv4 \
 	&& minikube image build -t po-odata-model:1.0.0 --build-opt=opt=build-arg:MODEL=$(MODEL) models

@@ -7,8 +7,8 @@ resources:
   - ../../base
 
 images:
-  - name: po-odata-server
-    newName: ghcr.io/jaravan/po-odata-server
+  - name: odata-server
+    newName: ghcr.io/jaravan/odata-server
     newTag: 1.0.0
   - name: po-odata-model
     newName: ghcr.io/jaravan/po-odata-model
