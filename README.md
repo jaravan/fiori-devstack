@@ -123,7 +123,7 @@ The server serves only the service and its `$metadata`. Annotations your app loa
 
 ## What the server supports
 
-Reads and writes, `$filter`, `$orderby`, `$top`, `$skip`, `$select`, `$expand` (with nested V4 options), `$count`, `$search`, and `$batch` with changesets, on both protocols. Complex types, enums, collections and inheritance, mapped to V2 equivalents where V2 lacks them.
+Reads and writes, `$filter` (with the V4 lambda operators `any` and `all`), `$orderby`, `$top`, `$skip`, `$select`, `$expand` (with nested V4 options), `$count`, `$search`, and `$batch` with changesets, on both protocols. Complex types, enums, collections and inheritance, mapped to V2 equivalents where V2 lacks them.
 
 Actions and functions (V4) and function imports (V2) can be called, on both protocols: the server translates one into the other, logs each call with its parameters, and answers with what the return type allows. A model's `config.json` can say what an operation changes; in the sample apps, Approve sets an order's status to Approved.
 
