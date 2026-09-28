@@ -81,7 +81,7 @@ make odata-up MODEL=YourSrv
 
 The folder name becomes the service name: `/odata/v2/YourSrv/` and `/odata/v4/YourSrv/`. Writes are kept in memory until a restart resets them.
 
-`models/` has two examples: [PurchaseOrderSrv](models/PurchaseOrderSrv/) (a V2 document) and [Northwind](models/Northwind/) (a V4 document, try `MODEL=Northwind`). Northwind: metadata from [OData.org](https://services.odata.org), sample data © Microsoft, MIT License.
+`models/` has three examples: [PurchaseOrderSrv](models/PurchaseOrderSrv/) (a V2 document), [Northwind](models/Northwind/) (a V4 document, try `MODEL=Northwind`) and [TripPin](models/TripPin/) (V4, with actions and functions). Northwind and TripPin: metadata from [OData.org](https://services.odata.org); Northwind sample data © Microsoft, MIT License.
 
 Navigations the server can't join are disabled and logged at startup; the rest of the service still works.
 
@@ -125,7 +125,9 @@ The server serves only the service and its `$metadata`. Annotations your app loa
 
 Reads and writes, `$filter`, `$orderby`, `$top`, `$skip`, `$select`, `$expand` (with nested V4 options), `$count`, `$search`, and `$batch` with changesets, on both protocols. Complex types, enums, collections and inheritance, mapped to V2 equivalents where V2 lacks them.
 
-Not yet: function imports (V2), actions and functions (V4), drafts, ETags, `$apply` and server-driven paging. See the [odata-server README](odata-server/README.md) for details and the architecture.
+Actions and functions (V4) and function imports (V2) can be called: the server logs each call with its parameters and answers with what the return type allows, without changing data. An Approve on an order returns the order.
+
+Not yet: drafts, ETags, `$apply` and server-driven paging. See the [odata-server README](odata-server/README.md) for details and the architecture.
 
 ## Why not the fe-mockserver or CAP?
 
