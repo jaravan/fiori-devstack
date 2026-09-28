@@ -27,6 +27,12 @@ sap.ui.define([
 
             });
 
+            opaTest("Approve the purchase order", function (Given, When, Then) {
+                // ApprovePurchaseOrder sets Status to Approved (models/PurchaseOrderSrv/config.json)
+                When.onThePurchaseOrderSetObjectPage.iPressApprove();
+                Then.onThePurchaseOrderSetObjectPage.iSeeStatus("Approved");
+            });
+
             opaTest("Teardown", function (Given, When, Then) { 
                 // Cleanup
                 Given.iTearDownMyApp();

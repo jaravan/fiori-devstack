@@ -19,6 +19,12 @@ sap.ui.define([
 
         When.onTheListReport.iPressRow("4500000001");
         Then.onTheObjectPage.iSeePurchaseOrder("4500000001");
+    });
+
+    opaTest("Approve the purchase order", function (Given, When, Then) {
+        // ApprovePurchaseOrder sets Status to Approved (models/PurchaseOrderSrv/config.json)
+        When.onTheObjectPage.iPressApprove();
+        Then.onTheObjectPage.iSeeStatus("Approved");
 
         Then.iTeardownMyApp();
     });

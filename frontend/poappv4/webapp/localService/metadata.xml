@@ -34,6 +34,10 @@
                     <ReferentialConstraint Property="PurchaseOrderId" ReferencedProperty="PurchaseOrderId"/>
                 </NavigationProperty>
             </EntityType>
+            <Action Name="ApprovePurchaseOrder" IsBound="true" EntitySetPath="_it">
+                <Parameter Name="_it" Type="com.example.po.PurchaseOrder" Nullable="false"/>
+                <ReturnType Type="com.example.po.PurchaseOrder"/>
+            </Action>
             <EntityContainer Name="PurchaseOrderSrv_Entities">
                 <EntitySet Name="PurchaseOrderSet" EntityType="com.example.po.PurchaseOrder">
                     <NavigationPropertyBinding Path="Items" Target="PurchaseOrderItemSet"/>

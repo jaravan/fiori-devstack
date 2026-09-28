@@ -91,6 +91,20 @@
                         <Record Type="UI.DataField">
                             <PropertyValue Property="Value" Path="TotalAmount"/>
                         </Record>
+                        <Record Type="UI.DataFieldForAction">
+                            <PropertyValue Property="Label" String="{@i18n&gt;Approve}"/>
+                            <PropertyValue Property="Action" String="com.example.po.ApprovePurchaseOrder"/>
+                        </Record>
+                    </Collection>
+                </Annotation>
+
+                <!-- Object page header: Approve (ApprovePurchaseOrder, see models/PurchaseOrderSrv) -->
+                <Annotation Term="UI.Identification">
+                    <Collection>
+                        <Record Type="UI.DataFieldForAction">
+                            <PropertyValue Property="Label" String="{@i18n&gt;Approve}"/>
+                            <PropertyValue Property="Action" String="com.example.po.ApprovePurchaseOrder"/>
+                        </Record>
                     </Collection>
                 </Annotation>
 

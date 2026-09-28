@@ -52,6 +52,9 @@
                     <End Role="PurchaseOrder" EntitySet="PurchaseOrderSet"/>
                     <End Role="Items" EntitySet="PurchaseOrderItemSet"/>
                 </AssociationSet>
+                <FunctionImport Name="ApprovePurchaseOrder" ReturnType="com.example.po.PurchaseOrder" EntitySet="PurchaseOrderSet" m:HttpMethod="POST" sap:action-for="com.example.po.PurchaseOrder">
+                    <Parameter Name="PurchaseOrderId" Type="Edm.String" Mode="In" MaxLength="10"/>
+                </FunctionImport>
             </EntityContainer>
         </Schema>
     </edmx:DataServices>
