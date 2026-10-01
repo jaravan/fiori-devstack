@@ -1,9 +1,10 @@
 name: publish
 
-# Builds the four images for amd64 and arm64 and pushes them to GHCR as
+# Builds the three images of this repo for amd64 and arm64 and pushes them to GHCR as
 # ghcr.io/<owner>/<image>:<version>. Run by hand for now (Actions > publish > Run workflow);
 # switch to `push: tags: ["v*"]` once the repo is public. New GHCR packages start private:
-# make each one public once in its package settings.
+# make each one public once in its package settings. The OData server image is odata-prova's,
+# released from https://github.com/jaravan/odata-prova.
 on:
   workflow_dispatch:
     inputs:
@@ -22,8 +23,6 @@ jobs:
     strategy:
       matrix:
         include:
-          - name: odata-server
-            context: odata-server
           - name: po-odata-model # the sample model; your own model you build yourself
             context: models
           - name: po-fiori-app

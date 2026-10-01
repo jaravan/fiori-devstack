@@ -49,8 +49,9 @@ spec:
               memory: 64Mi
       containers:
         - name: po-odata-server
-          # Where the image comes from is up to the overlay (overlays/local: built locally)
-          image: odata-server:1.0.0
+          # odata-prova (https://github.com/jaravan/odata-prova), pulled from GHCR in every
+          # overlay. Keep the version in sync with docker-compose.yml and the Makefile.
+          image: ghcr.io/jaravan/odata-prova:0.1.0
           ports:
             - containerPort: 3000
           env:

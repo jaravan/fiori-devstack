@@ -1,4 +1,4 @@
-.PHONY: odata-up odata-down mock-data start-odata start-poapp dev-odata start-compose stop-compose k8s-images k8s-deploy k8s-gateway-controller k8s-clean k8s-up k8s-down
+.PHONY: odata-up odata-down mock-data start-odata start-poapp start-compose stop-compose k8s-images k8s-deploy k8s-gateway-controller k8s-clean k8s-up k8s-down
 
 PORT ?= 3000
 APP_PORT ?= 8080
@@ -9,6 +9,9 @@ MODEL ?= PurchaseOrderSrv
 # on Docker (odata-up, start-compose), and the rows make mock-data writes. Kubernetes uses
 # the server's default of 20 (docs/kubernetes.md)
 MOCK_ROWS ?= 20
+# The OData server, odata-prova (https://github.com/jaravan/odata-prova). Keep in sync with
+# docker-compose.yml and k8s/base/po-odata-deployment.yml
+ODATA_PROVA_VERSION := 0.1.0
 # Kustomize overlay under k8s/overlays for k8s-deploy and k8s-clean: local (port-forward to
 # reach the apps), nodeport, published (GHCR images), gateway or nodeport-gateway (both need
 # make k8s-gateway-controller once). k8s-up picks nodeport or nodeport-gateway itself.
@@ -20,20 +23,19 @@ KIND_CLUSTER ?= fiori
 KIND_NODE_IMAGE ?= kindest/node:v1.34.11
 # Namespace the manifests deploy into (k8s/base/kustomization.yaml)
 NS := fiori
-# Tags must match docker-compose.yml and k8s/base/*-deployment.yml
-IMAGES := odata-server:1.0.0 po-odata-model:1.0.0 po-fiori-app:1.0.0 po-fiori-app-v4:1.0.0
-# Compose builds the server and apps; the model image is only used by Kubernetes
+# The images built here. Tags must match docker-compose.yml and k8s/base/*-deployment.yml; the
+# server image is pulled from GHCR by the cluster itself
+IMAGES := po-odata-model:1.0.0 po-fiori-app:1.0.0 po-fiori-app-v4:1.0.0
+# Compose builds the apps; the model image is only used by Kubernetes
 BUILD := docker compose build && docker build -q -t po-odata-model:1.0.0 --build-arg MODEL=$(MODEL) models
 # minikube with containerd (its default runtime) has no Docker daemon for docker-env: build
 # inside the cluster instead (BuildKit takes build args as opt=build-arg:NAME=value)
-MINIKUBE_BUILD := minikube image build -t odata-server:1.0.0 odata-server \
-	&& minikube image build -t po-fiori-app:1.0.0 frontend/poapp \
+MINIKUBE_BUILD := minikube image build -t po-fiori-app:1.0.0 frontend/poapp \
 	&& minikube image build -t po-fiori-app-v4:1.0.0 frontend/poappv4 \
 	&& minikube image build -t po-odata-model:1.0.0 --build-opt=opt=build-arg:MODEL=$(MODEL) models
 
 # Only the OData server, on Docker (make start-compose also starts the Fiori apps)
 odata-up:
-	@docker compose build -q po-odata-server
 	@MODEL=$(MODEL) MOCK_ROWS=$(MOCK_ROWS) docker compose up -d --wait po-odata-server
 	@echo "OData V2: http://localhost:$(PORT)/odata/v2/$(MODEL)/"
 	@echo "OData V4: http://localhost:$(PORT)/odata/v4/$(MODEL)/"
@@ -44,18 +46,15 @@ odata-down:
 # Writes the mock data of models/$(MODEL) to its data/ folder, for the entity sets without a
 # data file (existing files are kept), so you can edit it
 mock-data:
-	@docker compose build -q po-odata-server
 	@docker run --rm --user "$$(id -u):$$(id -g)" -v "$(CURDIR)/models/$(MODEL):/model" \
-	  odata-server:1.0.0 node mock-data.js /model $(MOCK_ROWS)
+	  ghcr.io/jaravan/odata-prova:$(ODATA_PROVA_VERSION) node mock-data.js /model $(MOCK_ROWS)
 
+# The OData server without Docker (needs Node.js 22 or later)
 start-odata:
-	cd odata-server && yarn run start
+	PORT=$(PORT) MOCK_ROWS=$(MOCK_ROWS) npx --yes odata-prova@$(ODATA_PROVA_VERSION) models/$(MODEL)
 
 start-poapp:
 	cd frontend/poapp && yarn run start
-
-dev-odata:
-	cd odata-server && yarn run dev
 
 # The OData server and both Fiori apps, on Docker: the quick start of the README
 start-compose:

@@ -1,5 +1,6 @@
-# Images built on this machine and loaded into the local cluster (make k8s-images).
-# Never pull them: a missing image fails with ErrImageNeverPull instead of a pull from Docker Hub.
+# Images built on this machine and loaded into the local cluster (make k8s-images): the apps
+# and the model. Never pull them: a missing image fails with ErrImageNeverPull instead of a pull
+# from Docker Hub. The OData server's image is a published one, so the cluster pulls it.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
@@ -9,6 +10,7 @@ resources:
 patches:
   - target:
       kind: Deployment
+      labelSelector: app.kubernetes.io/component=frontend
     patch: |-
       - op: add
         path: /spec/template/spec/containers/0/imagePullPolicy
