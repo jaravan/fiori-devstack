@@ -1,7 +1,6 @@
 # Fiori DevStack
 
 [![e2e](https://github.com/jaravan/fiori-devstack/actions/workflows/e2e.yml/badge.svg)](https://github.com/jaravan/fiori-devstack/actions/workflows/e2e.yml)
-[![odata-server tests](https://github.com/jaravan/fiori-devstack/actions/workflows/odata-server-tests.yml/badge.svg)](https://github.com/jaravan/fiori-devstack/actions/workflows/odata-server-tests.yml)
 [![manifests](https://github.com/jaravan/fiori-devstack/actions/workflows/manifests.yml/badge.svg)](https://github.com/jaravan/fiori-devstack/actions/workflows/manifests.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
@@ -9,8 +8,9 @@
 
 A local Fiori development environment: a mock OData backend and two Fiori Elements apps (OData V2 and V4) running as containers on Docker Compose or Kubernetes. Bring your own service and app; no SAP system, BTP account or VPN needed.
 
-- **Your service, from its metadata.** Drop in its `metadata.xml` (V2 or V4), and the server serves it as V2 and V4 at once, with no project or code around it. It generates mock data from the metadata, or serves your own CSV files. Its tests load the Northwind and TripPin metadata unmodified.
+- **Your service, from its metadata.** The backend is [odata-prova](https://github.com/jaravan/odata-prova): drop in a service's `metadata.xml` (V2 or V4), and it serves it as V2 and V4 at once, with generated mock data or your own CSV files.
 - **Your app, pointed at it.** Change your Fiori app's OData proxy to the server to run it against the mock instead of the real service.
+- **The same stack on Compose and Kubernetes.** One command each, with the apps' OPA tests running against both in CI.
 
 Not affiliated with or endorsed by SAP.
 
@@ -49,7 +49,7 @@ curl "http://localhost:3000/odata/v2/PurchaseOrderSrv/PurchaseOrderSet('45000000
 curl "http://localhost:3000/odata/v4/PurchaseOrderSrv/PurchaseOrderSet('4500000001')?\$expand=Items(\$select=ItemPosition,Material)"
 ```
 
-Without Docker: `cd odata-server && yarn install && yarn start`.
+Without Docker, `make start-odata` runs the server with `npx` (Node.js 22 or later).
 
 ## Requirements
 
@@ -81,17 +81,13 @@ make odata-up MODEL=YourSrv
 
 The folder name becomes the service name: `/odata/v2/YourSrv/` and `/odata/v4/YourSrv/`. Writes are kept in memory until a restart resets them.
 
-`models/` has three examples: [PurchaseOrderSrv](models/PurchaseOrderSrv/) (a V2 document), [Northwind](models/Northwind/) (a V4 document, try `MODEL=Northwind`) and [TripPin](models/TripPin/) (V4, with actions and functions). Northwind and TripPin: metadata from [OData.org](https://services.odata.org); Northwind sample data © Microsoft, MIT License.
+[models/PurchaseOrderSrv](models/PurchaseOrderSrv/), the service of the sample apps, is a working example. odata-prova's [examples](https://github.com/jaravan/odata-prova/tree/main/examples) has more, such as Northwind and TripPin: copy one into `models/` to try it.
 
 Navigations the server can't join are disabled and logged at startup; the rest of the service still works.
 
 ### Mock data
 
-Each entity set without a data file gets 20 generated rows, the same ones on every start. This is decided per entity set, so you can write files for some sets and let the rest be generated:
-
-- Values fit the metadata: MaxLength, Precision and Scale, enums and complex types.
-- Property names pick plausible values: a `Currency` holds EUR or USD, an `Email` an address, a `City` a city.
-- Foreign keys point at real rows, so navigation and `$expand` work, including items that belong to their order.
+Each entity set without a data file gets 20 generated rows, the same ones on every start. They fit the metadata, and their foreign keys point at real rows, so navigation and `$expand` work (see odata-prova's [Mock data](https://github.com/jaravan/odata-prova/blob/main/docs/mock-data.md)). This is decided per entity set, so you can write files for some sets and let the rest be generated.
 
 `make odata-up MODEL=YourSrv MOCK_ROWS=50` changes the row count, and `MOCK_ROWS=0` turns generation off. A data file with only a header row keeps its entity set empty.
 
@@ -121,24 +117,13 @@ Use `/odata/v4/YourSrv` for a V4 app. [frontend/poapp](frontend/poapp/ui5.yaml) 
 
 The server serves only the service and its `$metadata`. Annotations your app loads from the system's catalog service (an `IWFND/CATALOGSERVICE` data source in `manifest.json`) aren't available; annotation files in the app work as usual.
 
-## What the server supports
+## The OData server
 
-Reads and writes, `$filter` (with the V4 lambda operators `any` and `all`), `$orderby`, `$top`, `$skip`, `$select`, `$expand` (with nested V4 options), `$count`, `$search`, and `$batch` with changesets, on both protocols. Complex types, enums, collections and inheritance, mapped to V2 equivalents where V2 lacks them.
-
-Actions and functions (V4) and function imports (V2) can be called, on both protocols: the server translates one into the other, logs each call with its parameters, and answers with what the return type allows. A model's `config.json` can say what an operation changes; in the sample apps, Approve sets an order's status to Approved.
-
-Not yet: drafts, ETags, `$apply` and server-driven paging.
+The backend is [odata-prova](https://github.com/jaravan/odata-prova), used as its published image `ghcr.io/jaravan/odata-prova` (the version is pinned in [docker-compose.yml](docker-compose.yml), [k8s/base](k8s/base/po-odata-deployment.yml) and the [Makefile](Makefile)). It supports reads and writes, the common query options and `$batch`, and actions and functions on both protocols. A model's `config.json` can say what an operation changes; in the sample apps, Approve sets an order's status to Approved ([config.json](models/PurchaseOrderSrv/config.json)). Drafts and ETags aren't supported yet.
 
 Derived values aren't recalculated: deleting an item leaves its order's total as it was, since the server stores what it's sent and has no business logic. SAP's fe-mockserver behaves the same unless you write hooks for it.
 
-See the [odata-server README](odata-server/README.md) for details and the architecture.
-
-## Why not the fe-mockserver or CAP?
-
-- **[fe-mockserver](https://github.com/SAP/open-ux-odata)** runs as middleware inside `ui5 serve`, next to the app that hosts it. Its core can be mounted in your own Express server, but SAP documents it as not meant for direct use. Here the backend is a standalone container that any app, pipeline or test can share. fe-mockserver does support drafts, which this server doesn't yet.
-- **[CAP](https://cap.cloud.sap/)** can mock a service too: `cds import` converts its `metadata.xml` to CDS, and `cds watch` serves it with CSV data, but that needs a CAP project around it. Here the file is used as is, with no project or code, and served as V2 and V4 at once.
-
-For quick UI work inside a single app, the fe-mockserver is still simpler (`yarn start-mock` in [frontend/poapp](frontend/poapp/)).
+See odata-prova's [README](https://github.com/jaravan/odata-prova#readme) for the details, and for how it compares with the fe-mockserver and CAP. For quick UI work inside a single app, the fe-mockserver is still simpler (`yarn start-mock` in [frontend/poapp](frontend/poapp/)).
 
 ## On Kubernetes
 
@@ -156,15 +141,14 @@ The apps use the same URLs as with Compose, so stop one before starting the othe
 
 ## What's inside
 
-- [odata-server](odata-server/README.md) - the mock OData V2/V4 server
-- [models](models/) - the services the server can serve
+- [models](models/) - the services the server can serve, and the image that brings one into Kubernetes
 - [frontend/poapp](frontend/poapp/README.md) - the Fiori Elements purchase order app on OData V2
 - [frontend/poappv4](frontend/poappv4/README.md) - the same app on OData V4 (`sap.fe`)
 - [k8s](k8s/) - Kustomize manifests: a base, plus overlays for local, NodePort, published images and a Gateway ([docs/kubernetes.md](docs/kubernetes.md))
 
 ## Tests and CI
 
-On every push, CI runs both apps' OPA tests against `make start-compose` and against `make k8s-deploy` on a kind cluster, once through the NodePorts and once through the Gateway ([e2e.yml](.github/workflows/e2e.yml)). The manifests are checked with kubeconform and kube-linter ([manifests.yml](.github/workflows/manifests.yml)), and the server has its own test suite ([odata-server-tests.yml](.github/workflows/odata-server-tests.yml)).
+On every push, CI runs both apps' OPA tests against `make start-compose` and against `make k8s-deploy` on a kind cluster, once through the NodePorts and once through the Gateway ([e2e.yml](.github/workflows/e2e.yml)). The manifests are checked with kubeconform and kube-linter ([manifests.yml](.github/workflows/manifests.yml)). The server's own tests run in [odata-prova](https://github.com/jaravan/odata-prova).
 
 To run the OPA tests locally against a running stack:
 

@@ -1,12 +1,12 @@
 # poappv4
 
-Fiori Elements (OData V4, `sap.fe`) List Report and Object Page for purchase orders, backed by [odata-server](../../odata-server/README.md) at `/odata/v4/PurchaseOrderSrv/`. It is the V4 counterpart of [poapp](../poapp/README.md): same model, same data, same annotations.
+Fiori Elements (OData V4, `sap.fe`) List Report and Object Page for purchase orders, backed by [odata-prova](https://github.com/jaravan/odata-prova) at `/odata/v4/PurchaseOrderSrv/`. It is the V4 counterpart of [poapp](../poapp/README.md): same model, same data, same annotations.
 
 ## Run
 
 | Command           | Backend                                           | Use it for                            |
 | ----------------- | ------------------------------------------------- | ------------------------------------- |
-| `yarn start`      | odata-server on `localhost:3000` (start it first) | UI work against the real mock backend |
+| `yarn start`      | odata-prova on `localhost:3000` (start it first)  | UI work against the real mock backend |
 | `yarn start-mock` | fe-mockserver, generated data, no server needed   | quick UI work on the app alone        |
 | `yarn build`      | -                                                 | builds `dist/`, which nginx serves    |
 

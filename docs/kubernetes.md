@@ -20,7 +20,7 @@ k8s/
   components/
     gateway/           # one Gateway API entry point, routed by hostname (added by the overlays below)
   overlays/
-    local/             # base + images built locally (imagePullPolicy: Never); ClusterIP Services
+    local/             # base + the app and model images built locally (imagePullPolicy: Never); ClusterIP Services
     nodeport/          # local + the Services on NodePorts 30081 (V2), 30082 (V4), 30080 (OData)
     published/         # base + the images released to GHCR (.github/workflows/publish.yml)
     gateway/           # local + the Gateway
@@ -29,7 +29,7 @@ k8s/
 
 Everything goes into the `fiori` namespace, which enforces the [restricted Pod Security Standard](https://kubernetes.io/docs/concepts/security/pod-security-standards/#restricted): every container runs as non-root with a read-only filesystem. Deploy an overlay, not the base.
 
-The server image contains no model. An init container copies it from a model image built from `models/` into a shared volume, so models of any size work (a ConfigMap caps at 1 MiB).
+The OData server is [odata-prova](https://github.com/jaravan/odata-prova), and every overlay pulls its published image, `ghcr.io/jaravan/odata-prova`. That image contains no model. An init container copies it from a model image built from `models/` into a shared volume, so models of any size work (a ConfigMap caps at 1 MiB).
 
 ## Make targets
 
@@ -44,7 +44,7 @@ The server image contains no model. An init container copies it from a model ima
 
 Variables: `OVERLAY` (default `local`) picks the overlay for `k8s-deploy` and `k8s-clean`; `MODEL` (default `PurchaseOrderSrv`) the folder under `models/` to serve.
 
-`make k8s-deploy` knows how to get the images into Docker Desktop, minikube (with Docker or containerd) and kind. Image tags do not change on a rebuild, so it restarts the Deployments to run what it just built.
+`make k8s-deploy` knows how to get the images it builds into Docker Desktop, minikube (with Docker or containerd) and kind. Image tags do not change on a rebuild, so it restarts the Deployments to run what it just built.
 
 ## On your own cluster, step by step
 
@@ -58,10 +58,10 @@ These are the steps `make k8s-deploy` (1 and 2) and `make k8s-clean` (4) run.
 
 ### 1. Build
 
-`overlays/local` sets `imagePullPolicy: Never`, and the Deployments use `odata-server:1.0.0`, `po-odata-model:1.0.0`, `po-fiori-app:1.0.0`, and `po-fiori-app-v4:1.0.0`, so those exact images must already exist in the _cluster's_ container runtime before you apply the manifests - not just in your regular `docker images`. How to get them there depends on the cluster:
+`overlays/local` sets `imagePullPolicy: Never` on the images this repo builds, `po-odata-model:1.0.0`, `po-fiori-app:1.0.0` and `po-fiori-app-v4:1.0.0`, so those exact images must already exist in the _cluster's_ container runtime before you apply the manifests - not just in your regular `docker images`. The OData server's image is pulled from GHCR as usual. How to get the others there depends on the cluster:
 
 ```sh
-# Build the images (tags match docker-compose.yml and k8s/base/*-deployment.yml)
+# Build the app images (tags match docker-compose.yml and k8s/base/*-deployment.yml)
 docker compose build
 # The model image: the server image has no model; an init container copies this one in
 docker build -t po-odata-model:1.0.0 models
@@ -81,7 +81,6 @@ docker build -t po-odata-model:1.0.0 models
   - Build inside the cluster (minikube with containerd, its default runtime):
 
     ```sh
-    minikube image build -t odata-server:1.0.0 odata-server
     minikube image build -t po-fiori-app:1.0.0 frontend/poapp
     minikube image build -t po-fiori-app-v4:1.0.0 frontend/poappv4
     minikube image build -t po-odata-model:1.0.0 models
@@ -90,21 +89,20 @@ docker build -t po-odata-model:1.0.0 models
   - Load the images you already built:
 
     ```sh
-    minikube image load odata-server:1.0.0 po-odata-model:1.0.0 po-fiori-app:1.0.0 po-fiori-app-v4:1.0.0
+    minikube image load po-odata-model:1.0.0 po-fiori-app:1.0.0 po-fiori-app-v4:1.0.0
     ```
 
   - If `minikube image load` fails with `blob sha256:... not found` (Docker's containerd image store), stream each image in instead:
 
     ```sh
-    docker save odata-server:1.0.0 | minikube ssh --native-ssh=false 'docker load'
     docker save po-odata-model:1.0.0  | minikube ssh --native-ssh=false 'docker load'
     docker save po-fiori-app:1.0.0    | minikube ssh --native-ssh=false 'docker load'
     docker save po-fiori-app-v4:1.0.0 | minikube ssh --native-ssh=false 'docker load'
     ```
 
-  Check that all four images are there with `minikube image ls | grep po-`.
+  Check that all three images are there with `minikube image ls | grep po-`.
 
-- **kind**: load the images into the cluster's nodes: `kind load docker-image odata-server:1.0.0 po-odata-model:1.0.0 po-fiori-app:1.0.0 po-fiori-app-v4:1.0.0`.
+- **kind**: load the images into the cluster's nodes: `kind load docker-image po-odata-model:1.0.0 po-fiori-app:1.0.0 po-fiori-app-v4:1.0.0`.
 
 ### 2. Deploy
 
@@ -194,4 +192,4 @@ kubectl -n fiori set resources deployment/po-odata-server --limits=memory=2Gi
 
 A `startupProbe` gives a large model up to 5 minutes to load before the liveness probe takes over.
 
-Each entity set without a data file gets 20 generated rows ([Mock data](../README.md#mock-data)). The make variable `MOCK_ROWS` only applies on Docker; here, set it on the Deployment, for example `kubectl -n fiori set env deployment/po-odata-server MOCK_ROWS=0` to turn generation off. Serve your own model with `make k8s-up MODEL=YourSrv`, or `make k8s-deploy MODEL=YourSrv OVERLAY=<the overlay you deployed>` on your own cluster (see [Use your own service](../README.md#use-your-own-service)). Leaving out `OVERLAY` redeploys `overlays/local`, which switches NodePort Services back to ClusterIP.
+Each entity set without a data file gets 20 generated rows ([Mock data](https://github.com/jaravan/odata-prova/blob/main/docs/mock-data.md)). The make variable `MOCK_ROWS` only applies on Docker; here, set it on the Deployment, for example `kubectl -n fiori set env deployment/po-odata-server MOCK_ROWS=0` to turn generation off. Serve your own model with `make k8s-up MODEL=YourSrv`, or `make k8s-deploy MODEL=YourSrv OVERLAY=<the overlay you deployed>` on your own cluster (see [Use your own service](../README.md#use-your-own-service)). Leaving out `OVERLAY` redeploys `overlays/local`, which switches NodePort Services back to ClusterIP.
