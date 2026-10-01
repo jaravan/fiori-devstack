@@ -15,8 +15,9 @@ The manifests are a [Kustomize](https://kustomize.io/) base with overlays. `kube
 ```
 k8s/
   kind-config.yml      # the kind cluster of make k8s-up (and CI)
-  base/                # namespace fiori, and a Deployment and a Service each for the
-                       # OData server (po-odata-*), the V2 app (po-fiori-app-*) and the V4 app (po-fiori-app-v4-*)
+  base/                # namespace fiori, and the OData server's Deployment and Service (po-odata-*)
+    fiori-app/         # a Deployment and a Service for the V2 app (po-fiori-app)
+    fiori-app-v4/      # the same for the V4 app (po-fiori-app-v4): fiori-app with its own names and image
   components/
     gateway/           # one Gateway API entry point, routed by hostname (added by the overlays below)
   overlays/
@@ -61,7 +62,7 @@ These are the steps `make k8s-deploy` (1 and 2) and `make k8s-clean` (4) run.
 `overlays/local` sets `imagePullPolicy: Never` on the images this repo builds, `po-odata-model:1.0.0`, `po-fiori-app:1.0.0` and `po-fiori-app-v4:1.0.0`, so those exact images must already exist in the _cluster's_ container runtime before you apply the manifests - not just in your regular `docker images`. The OData server's image is pulled from GHCR as usual. How to get the others there depends on the cluster:
 
 ```sh
-# Build the app images (tags match docker-compose.yml and k8s/base/*-deployment.yml)
+# Build the app images (tags match docker-compose.yml and the Deployments in k8s/base)
 docker compose build
 # The model image: the server image has no model; an init container copies this one in
 docker build -t po-odata-model:1.0.0 models

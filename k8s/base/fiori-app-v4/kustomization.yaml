@@ -1,0 +1,25 @@
+# The V4 app: fiori-app with its own names, labels and image (po-fiori-app-v4)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../fiori-app
+
+nameSuffix: -v4
+
+labels:
+  - pairs:
+      app.kubernetes.io/name: po-fiori-app-v4
+    includeSelectors: true
+
+images:
+  - name: po-fiori-app
+    newName: po-fiori-app-v4
+
+patches:
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/name
+        value: po-fiori-app-v4

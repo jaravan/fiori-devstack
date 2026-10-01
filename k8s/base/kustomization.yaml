@@ -19,7 +19,6 @@ resources:
   - namespace.yml
   - po-odata-deployment.yml
   - po-odata-service.yml
-  - po-fiori-app-deployment.yml
-  - po-fiori-app-service.yml
-  - po-fiori-app-v4-deployment.yml
-  - po-fiori-app-v4-service.yml
+  # The V2 and V4 apps, from the same manifests
+  - fiori-app
+  - fiori-app-v4

@@ -49,7 +49,7 @@ To keep only one of the two apps, delete the other's folder and its references. 
 grep -rn "poapp\|po-fiori-app" --exclude-dir=frontend --exclude-dir=.git .
 ```
 
-They are in `docker-compose.yml`, the `Makefile`, the Deployment and Service in `k8s/base` (and their entries in its `kustomization.yaml`), the overlays and the Gateway routes, the kind port mappings, the CI workflows and the docs.
+They are in `docker-compose.yml`, the `Makefile`, the app's entry in `k8s/base/kustomization.yaml` (`fiori-app` for V2, `fiori-app-v4` for V4; when you drop V2, keep the `fiori-app` folder, since V4 builds on it), the overlays and the Gateway routes, the kind port mappings, the CI workflows and the docs.
 
 ## Upgrading
 
