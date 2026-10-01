@@ -1,10 +1,11 @@
 name: publish
 
 # Builds the three images of this repo for amd64 and arm64 and pushes them to GHCR as
-# ghcr.io/<owner>/<image>:<version>. Run by hand for now (Actions > publish > Run workflow);
-# switch to `push: tags: ["v*"]` once the repo is public. New GHCR packages start private:
-# make each one public once in its package settings. The OData server image is odata-prova's,
-# released from https://github.com/jaravan/odata-prova.
+# ghcr.io/<owner>/<image>:<version>, for k8s/overlays/published. Run it by hand in your copy of
+# the repo (Actions > publish > Run workflow): the sample images aren't public. New GHCR
+# packages start private; make yours public in their package settings, or give the cluster
+# an imagePullSecret. The OData server image is odata-prova's, released from
+# https://github.com/jaravan/odata-prova.
 on:
   workflow_dispatch:
     inputs:
@@ -23,7 +24,7 @@ jobs:
     strategy:
       matrix:
         include:
-          - name: po-odata-model # the sample model; your own model you build yourself
+          - name: po-odata-model # the model MODEL in .env names
             context: models
           - name: po-fiori-app
             context: frontend/poapp
@@ -37,6 +38,15 @@ jobs:
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "version must look like 1.2.3, got '$VERSION'"; exit 1; }
 
       - uses: actions/checkout@v4
+
+      # The model to package, as for Compose and the Makefile; and the owner in lowercase,
+      # which image names must be
+      - name: Read MODEL and the owner
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          grep '^MODEL=' .env >> "$GITHUB_ENV"
+          echo "OWNER=$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
 
       # arm64 images are built under emulation on the amd64 runner
       - uses: docker/setup-qemu-action@v4
@@ -53,6 +63,8 @@ jobs:
           context: ${{ matrix.context }}
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}:${{ inputs.version }}
+          tags: ghcr.io/${{ env.OWNER }}/${{ matrix.name }}:${{ inputs.version }}
+          # Only models/Dockerfile uses it
+          build-args: MODEL=${{ env.MODEL }}
           # Links the package to this repository on GitHub
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
