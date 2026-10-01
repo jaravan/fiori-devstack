@@ -18,7 +18,6 @@ body:
         - make k8s-up GATEWAY=1
         - make k8s-deploy on my own cluster
         - Docker Compose
-        - odata-server on its own
         - Other
     validations:
       required: true
