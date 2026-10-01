@@ -7,10 +7,12 @@ on:
     branches: [main]
     paths:
       - "k8s/**"
+      - ".env"
       - ".github/workflows/manifests.yml"
   pull_request:
     paths:
       - "k8s/**"
+      - ".env"
       - ".github/workflows/manifests.yml"
 
 permissions:
@@ -27,6 +29,16 @@ jobs:
           mkdir rendered
           for overlay in k8s/overlays/*/; do
             kubectl kustomize "$overlay" > "rendered/$(basename "$overlay").yml"
+          done
+
+      # Compose and the Makefile take the server's version from .env, Kustomize from
+      # k8s/base/kustomization.yaml: every overlay must render the one in .env
+      - name: OData server version matches .env
+        run: |
+          . ./.env
+          image="ghcr.io/jaravan/odata-prova:$ODATA_PROVA_VERSION"
+          for f in rendered/*.yml; do
+            grep -q "image: $image\$" "$f" || { echo "$f doesn't use $image: update k8s/base/kustomization.yaml"; exit 1; }
           done
 
       # Gateway API resources are CRDs, so their schemas come from the community CRD catalog
