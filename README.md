@@ -20,6 +20,7 @@ Not affiliated with or endorsed by SAP.
 - **Test in CI.** Run your app's OPA or e2e tests against the mock service, as this repo's own CI does.
 - **Move an app from V2 to V4.** Both protocols share one data store, so you can build the V4 app next to the V2 one and compare them, as the two sample apps do.
 - **Demo or teach** with predictable data that a restart resets.
+- **Start your own project** from it: it's a GitHub template, see [below](#start-a-project-from-it).
 
 ## Quick start
 
@@ -117,9 +118,13 @@ Use `/odata/v4/YourSrv` for a V4 app. [frontend/poapp](frontend/poapp/ui5.yaml) 
 
 The server serves only the service and its `$metadata`. Annotations your app loads from the system's catalog service (an `IWFND/CATALOGSERVICE` data source in `manifest.json`) aren't available; annotation files in the app work as usual.
 
+## Start a project from it
+
+This repo is a GitHub template: **Use this template** gives you a copy where you swap the sample service and apps for yours, and keep the Compose and Kubernetes setup and the CI that runs your app's OPA tests on both. [docs/template.md](docs/template.md) walks through it.
+
 ## The OData server
 
-The backend is [odata-prova](https://github.com/jaravan/odata-prova), used as its published image `ghcr.io/jaravan/odata-prova` (the version is pinned in [docker-compose.yml](docker-compose.yml), [k8s/base](k8s/base/po-odata-deployment.yml) and the [Makefile](Makefile)). It supports reads and writes, the common query options and `$batch`, and actions and functions on both protocols. A model's `config.json` can say what an operation changes; in the sample apps, Approve sets an order's status to Approved ([config.json](models/PurchaseOrderSrv/config.json)). Drafts and ETags aren't supported yet.
+The backend is [odata-prova](https://github.com/jaravan/odata-prova), used as its published image `ghcr.io/jaravan/odata-prova` (its version is pinned in [.env](.env) and [k8s/base/kustomization.yaml](k8s/base/kustomization.yaml)). It supports reads and writes, the common query options and `$batch`, and actions and functions on both protocols. A model's `config.json` can say what an operation changes; in the sample apps, Approve sets an order's status to Approved ([config.json](models/PurchaseOrderSrv/config.json)). Drafts and ETags aren't supported yet.
 
 Derived values aren't recalculated: deleting an item leaves its order's total as it was, since the server stores what it's sent and has no business logic. SAP's fe-mockserver behaves the same unless you write hooks for it.
 
