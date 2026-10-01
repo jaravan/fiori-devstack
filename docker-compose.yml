@@ -16,8 +16,8 @@ services:
       # Rows generated for each entity set without a data file; 0 leaves it empty
       MOCK_ROWS: ${MOCK_ROWS:-20}
     ports:
-      # Same host port as `yarn start` / the plain `docker run` in the README.
-      - "3000:3000"
+      # Host port from the Makefile's PORT (make odata-up PORT=4000), 3000 by default
+      - "${PORT:-3000}:3000"
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/healthz"]
       interval: 10s
@@ -33,7 +33,7 @@ services:
     image: po-fiori-app:1.0.0
     # nginx serves the built app and proxies /odata/ to po-odata-server:3000, /resources/ to the UI5 CDN
     ports:
-      - "8080:8080"
+      - "${APP_PORT:-8080}:8080"
     depends_on:
       po-odata-server:
         condition: service_healthy
@@ -51,7 +51,7 @@ services:
     image: po-fiori-app-v4:1.0.0
     # Same setup as po-fiori-app, but the app talks to /odata/v4/PurchaseOrderSrv/
     ports:
-      - "8081:8080"
+      - "${APP_V4_PORT:-8081}:8080"
     depends_on:
       po-odata-server:
         condition: service_healthy

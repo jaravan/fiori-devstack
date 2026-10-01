@@ -21,7 +21,7 @@ KIND_CLUSTER ?= fiori
 KIND_NODE_IMAGE ?= kindest/node:v1.34.11
 # Namespace the manifests deploy into (k8s/base/kustomization.yaml)
 NS := fiori
-# The images built here. Tags must match docker-compose.yml and k8s/base/*-deployment.yml; the
+# The images built here. Tags must match docker-compose.yml and the Deployments in k8s/base; the
 # server image is pulled from GHCR by the cluster itself
 IMAGES := po-odata-model:1.0.0 po-fiori-app:1.0.0 po-fiori-app-v4:1.0.0
 # Compose builds the apps; the model image is only used by Kubernetes
@@ -34,7 +34,7 @@ MINIKUBE_BUILD := minikube image build -t po-fiori-app:1.0.0 frontend/poapp \
 
 # Only the OData server, on Docker (make start-compose also starts the Fiori apps)
 odata-up:
-	@MODEL=$(MODEL) MOCK_ROWS=$(MOCK_ROWS) docker compose up -d --wait po-odata-server
+	@MODEL=$(MODEL) MOCK_ROWS=$(MOCK_ROWS) PORT=$(PORT) docker compose up -d --wait po-odata-server
 	@echo "OData V2: http://localhost:$(PORT)/odata/v2/$(MODEL)/"
 	@echo "OData V4: http://localhost:$(PORT)/odata/v4/$(MODEL)/"
 
@@ -57,7 +57,8 @@ start-poapp:
 # The OData server and both Fiori apps, on Docker: the quick start of the README
 start-compose:
 	@docker compose build -q
-	@MODEL=$(MODEL) MOCK_ROWS=$(MOCK_ROWS) docker compose up -d --wait
+	@MODEL=$(MODEL) MOCK_ROWS=$(MOCK_ROWS) PORT=$(PORT) APP_PORT=$(APP_PORT) APP_V4_PORT=$(APP_V4_PORT) \
+	  docker compose up -d --wait
 	@echo "Fiori app V2: http://localhost:$(APP_PORT)/index.html"
 	@echo "Fiori app V4: http://localhost:$(APP_V4_PORT)/index.html"
 	@echo "OData V2:     http://localhost:$(PORT)/odata/v2/$(MODEL)/"
