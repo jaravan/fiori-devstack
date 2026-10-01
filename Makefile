@@ -11,7 +11,7 @@ include .env
 # the server's default of 20 (docs/kubernetes.md)
 MOCK_ROWS ?= 20
 # Kustomize overlay under k8s/overlays for k8s-deploy and k8s-clean: local (port-forward to
-# reach the apps), nodeport, published (GHCR images), gateway or nodeport-gateway (both need
+# reach the apps), nodeport, published (your images on GHCR), gateway or nodeport-gateway (both need
 # make k8s-gateway-controller once). k8s-up picks nodeport or nodeport-gateway itself.
 OVERLAY ?= local
 ENVOY_GATEWAY_VERSION ?= v1.9.1

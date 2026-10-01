@@ -1,5 +1,8 @@
-# The images released to GHCR by .github/workflows/publish.yml, pulled like any other image:
-# nothing to build. Serves the sample model; for your own model use overlays/local.
+# The images of this repo pulled from a registry instead of built on the machine, for clusters
+# that can't use local images. The sample images aren't public: publish your own with
+# .github/workflows/publish.yml in your copy of the repo, then set your GitHub user or org
+# below (docs/kubernetes.md#images-from-a-registry). Serves the model that MODEL in .env
+# named when you published; for another one, change MODEL and publish again.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
@@ -8,11 +11,11 @@ resources:
 
 images:
   - name: po-odata-model
-    newName: ghcr.io/jaravan/po-odata-model
+    newName: ghcr.io/your-github-user/po-odata-model
     newTag: 1.0.0
   - name: po-fiori-app
-    newName: ghcr.io/jaravan/po-fiori-app
+    newName: ghcr.io/your-github-user/po-fiori-app
     newTag: 1.0.0
   - name: po-fiori-app-v4
-    newName: ghcr.io/jaravan/po-fiori-app-v4
+    newName: ghcr.io/your-github-user/po-fiori-app-v4
     newTag: 1.0.0

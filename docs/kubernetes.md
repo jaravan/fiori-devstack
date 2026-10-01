@@ -5,6 +5,7 @@ The fastest way in is [`make k8s-up`](../README.md#on-kubernetes), which creates
 - [Manifests](#manifests)
 - [Make targets](#make-targets)
 - [On your own cluster, step by step](#on-your-own-cluster-step-by-step)
+- [Images from a registry](#images-from-a-registry)
 - [Gateway](#gateway)
 - [Large models](#large-models)
 
@@ -23,7 +24,7 @@ k8s/
   overlays/
     local/             # base + the app and model images built locally (imagePullPolicy: Never); ClusterIP Services
     nodeport/          # local + the Services on NodePorts 30081 (V2), 30082 (V4), 30080 (OData)
-    published/         # base + the images released to GHCR (.github/workflows/publish.yml)
+    published/         # base + your own images from GHCR (see Images from a registry)
     gateway/           # local + the Gateway
     nodeport-gateway/  # nodeport + the Gateway, with Envoy on NodePort 30090 (what CI deploys on kind)
 ```
@@ -142,6 +143,15 @@ kubectl delete -k k8s/overlays/local
 ```
 
 This deletes the `fiori` namespace with everything in it. After `OVERLAY=gateway`, delete that overlay instead (`make k8s-clean OVERLAY=gateway`), which also removes the cluster-wide `GatewayClass`. Envoy Gateway itself stays; remove it with `kubectl delete -f https://github.com/envoyproxy/gateway/releases/download/v1.9.1/install.yaml`. Deployments from before the manifests moved into a namespace are in `default`; remove those with `kubectl delete deployment,service -l 'app in (po-odata-server,po-fiori-app,po-fiori-app-v4)'`.
+
+## Images from a registry
+
+The other overlays need the images built on your machine. For a cluster that can't use local images, such as a shared or cloud one, `overlays/published` pulls them from GHCR. The sample images aren't public, so publish your own:
+
+1. In your copy of the repo, run **Actions > publish > Run workflow** ([publish.yml](../.github/workflows/publish.yml)). It builds the model image (the model `MODEL` in [.env](../.env) names) and both apps, and pushes them as `ghcr.io/<your user or org>/<image>:<version>`.
+2. New GHCR packages are private. Make the three public in their package settings, or give the cluster an [imagePullSecret](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/) for `ghcr.io`.
+3. In [k8s/overlays/published/kustomization.yaml](../k8s/overlays/published/kustomization.yaml), replace `your-github-user` with your GitHub user or org, in lowercase, and set `newTag` to the version you published.
+4. `kubectl apply -k k8s/overlays/published`
 
 ## Gateway
 

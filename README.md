@@ -149,7 +149,7 @@ The apps use the same URLs as with Compose, so stop one before starting the othe
 - [models](models/) - the services the server can serve, and the image that brings one into Kubernetes
 - [frontend/poapp](frontend/poapp/README.md) - the Fiori Elements purchase order app on OData V2
 - [frontend/poappv4](frontend/poappv4/README.md) - the same app on OData V4 (`sap.fe`)
-- [k8s](k8s/) - Kustomize manifests: a base, plus overlays for local, NodePort, published images and a Gateway ([docs/kubernetes.md](docs/kubernetes.md))
+- [k8s](k8s/) - Kustomize manifests: a base, plus overlays for local, NodePort, your own published images and a Gateway ([docs/kubernetes.md](docs/kubernetes.md))
 
 ## Tests and CI
 
