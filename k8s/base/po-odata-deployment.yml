@@ -50,8 +50,8 @@ spec:
       containers:
         - name: po-odata-server
           # odata-prova (https://github.com/jaravan/odata-prova), pulled from GHCR in every
-          # overlay. Keep the version in sync with docker-compose.yml and the Makefile.
-          image: ghcr.io/jaravan/odata-prova:0.1.0
+          # overlay. The tag is set in kustomization.yaml.
+          image: ghcr.io/jaravan/odata-prova
           ports:
             - containerPort: 3000
           env:

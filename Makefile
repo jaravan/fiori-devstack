@@ -3,15 +3,13 @@
 PORT ?= 3000
 APP_PORT ?= 8080
 APP_V4_PORT ?= 8081
-# Folder under models/ to serve; also the service name (make k8s-up MODEL=YourSrv)
-MODEL ?= PurchaseOrderSrv
+# MODEL, the folder under models/ to serve (make k8s-up MODEL=YourSrv), and
+# ODATA_PROVA_VERSION, the version of the OData server: defaults shared with docker-compose.yml
+include .env
 # Rows the server generates for each entity set of the model without a data file (0: none),
 # on Docker (odata-up, start-compose), and the rows make mock-data writes. Kubernetes uses
 # the server's default of 20 (docs/kubernetes.md)
 MOCK_ROWS ?= 20
-# The OData server, odata-prova (https://github.com/jaravan/odata-prova). Keep in sync with
-# docker-compose.yml and k8s/base/po-odata-deployment.yml
-ODATA_PROVA_VERSION := 0.1.0
 # Kustomize overlay under k8s/overlays for k8s-deploy and k8s-clean: local (port-forward to
 # reach the apps), nodeport, published (GHCR images), gateway or nodeport-gateway (both need
 # make k8s-gateway-controller once). k8s-up picks nodeport or nodeport-gateway itself.
