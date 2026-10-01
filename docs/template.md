@@ -55,12 +55,12 @@ They are in `docker-compose.yml`, the `Makefile`, the Deployment and Service in 
 
 Versions are pinned so a build gives the same result every time, which also means nothing updates by itself. Where each one is set:
 
-| What                                | Where                                                                                                   |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| The OData server (odata-prova)      | `ODATA_PROVA_VERSION` in `.env`, and `newTag` in `k8s/base/kustomization.yaml`. CI fails if they differ |
-| Base images (Node, nginx, busybox)  | The `ARG` lines at the top of each `Dockerfile`, by digest; the comment there shows how to look one up   |
-| UI5                                 | The CDN URLs in each app's `nginx.conf`, `minUI5Version` in `manifest.json`, and `@sap/ux-specification` in `package.json` |
-| Kubernetes on kind                  | `KIND_NODE_IMAGE` in the `Makefile` and `node_image` in `e2e.yml`, within Envoy Gateway's supported versions |
-| Envoy Gateway                       | `ENVOY_GATEWAY_VERSION` in the `Makefile`                                                               |
+| What                               | Where                                                                                                                      |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| The OData server (odata-prova)     | `ODATA_PROVA_VERSION` in `.env`, and `newTag` in `k8s/base/kustomization.yaml`. CI fails if they differ                    |
+| Base images (Node, nginx, busybox) | The `ARG` lines at the top of each `Dockerfile`, by digest; the comment there shows how to look one up                     |
+| UI5                                | The CDN URLs in each app's `nginx.conf`, `minUI5Version` in `manifest.json`, and `@sap/ux-specification` in `package.json` |
+| Kubernetes on kind                 | `KIND_NODE_IMAGE` in the `Makefile` and `node_image` in `e2e.yml`, within Envoy Gateway's supported versions               |
+| Envoy Gateway                      | `ENVOY_GATEWAY_VERSION` in the `Makefile`                                                                                  |
 
 After an upgrade, `make start-compose` and the OPA tests (or a push, which runs them in CI) show whether the apps still work.
