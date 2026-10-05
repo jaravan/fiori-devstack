@@ -1,0 +1,103 @@
+// Renovate (https://docs.renovatebot.com/) keeps the pinned versions of this repo up to date.
+// Install the Renovate GitHub App on the repository to turn it on; in a copy made from the
+// template, nothing happens until you do.
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: [
+    "config:recommended",
+    // Matches the Conventional Commits of CONTRIBUTING.md, e.g. chore(deps): ...
+    ":semanticCommits",
+    // Pins the GitHub Actions to commit SHAs, with the version in a comment
+    "helpers:pinGitHubActionDigests",
+  ],
+  timezone: "Europe/Athens",
+  schedule: ["before 6am on monday"],
+  // Refreshes both apps' yarn.lock, whose ranges ("1", "2", "^4.0.0") otherwise never move
+  lockFileMaintenance: {
+    enabled: true,
+    schedule: ["before 6am on monday"],
+  },
+
+  packageRules: [
+    // The e2e workflow runs both apps' OPA tests on Compose and kind, so small updates merge
+    // themselves once it passes. Minor and major updates wait for a review.
+    {
+      matchUpdateTypes: ["patch", "digest", "pin", "pinDigest", "lockFileMaintenance"],
+      automerge: true,
+    },
+    // The images built here and the placeholders of overlays/published aren't in any registry
+    {
+      matchPackageNames: [
+        "po-odata-model",
+        "po-fiori-app",
+        "po-fiori-app-v4",
+        "ghcr.io/your-github-user/**",
+      ],
+      enabled: false,
+    },
+    // The UI5 tooling of both apps in one PR
+    {
+      matchFileNames: ["frontend/**"],
+      matchPackageNames: ["@sap/**", "@sap-ux/**", "@ui5/**"],
+      groupName: "UI5 tooling",
+    },
+    // The kind node image must stay within the Kubernetes versions Envoy Gateway supports
+    // (1.33 to 1.36 for v1.9). Raise the limit together with ENVOY_GATEWAY_VERSION.
+    {
+      matchPackageNames: ["kindest/node"],
+      allowedVersions: "<1.37.0",
+    },
+    // Each Envoy Gateway minor supports its own Kubernetes range (see the rule above): review it
+    {
+      matchPackageNames: ["envoyproxy/gateway"],
+      matchUpdateTypes: ["minor", "major"],
+      automerge: false,
+    },
+  ],
+
+  // Versions in files no built-in manager reads. Docker base images (Dockerfile ARGs), GitHub
+  // Actions with kind-action's inputs, the apps' package.json and k8s/base/kustomization.yaml
+  // are found without these. The UI5 version (nginx.conf, manifest.json and the
+  // @sap/ux-specification dist-tag) is left to a person: an upgrade can change the apps.
+  customManagers: [
+    // The OData server in .env. k8s/base/kustomization.yaml pins the same image, so both land in
+    // the same PR, and the manifests workflow checks that they match.
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^\\.env$/"],
+      matchStrings: ["ODATA_PROVA_VERSION=(?<currentValue>\\S+)"],
+      depNameTemplate: "ghcr.io/jaravan/odata-prova",
+      datasourceTemplate: "docker",
+    },
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^Makefile$/"],
+      matchStrings: ["ENVOY_GATEWAY_VERSION \\?= (?<currentValue>\\S+)"],
+      depNameTemplate: "envoyproxy/gateway",
+      datasourceTemplate: "github-releases",
+    },
+    // The kind node image of make k8s-up. In CI, the github-actions manager reads kind-action's
+    // node_image and version itself, and updates both in the same PR as this one.
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^Makefile$/"],
+      matchStrings: ["KIND_NODE_IMAGE \\?= (?<depName>kindest/node):(?<currentValue>\\S+)"],
+      datasourceTemplate: "docker",
+    },
+    // The OPA test runner, in CI and in the docs that show how to run it
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^\\.github/workflows/e2e\\.yml$/", "/^README\\.md$/", "/^CONTRIBUTING\\.md$/"],
+      matchStrings: ["ui5-test-runner@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      depNameTemplate: "ui5-test-runner",
+      datasourceTemplate: "npm",
+    },
+    // The linters of the manifests workflow, run with docker run
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^\\.github/workflows/manifests\\.yml$/"],
+      matchStrings: ["(?<depName>ghcr\\.io/yannh/kubeconform|stackrox/kube-linter):(?<currentValue>v\\d+\\.\\d+\\.\\d+)"],
+      datasourceTemplate: "docker",
+    },
+  ],
+}
