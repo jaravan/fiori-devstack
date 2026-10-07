@@ -17,8 +17,8 @@ images:
 
 resources:
   - namespace.yml
-  - po-odata-deployment.yml
-  - po-odata-service.yml
+  # The OData server of MODEL
+  - odata-server
   # The V2 and V4 apps, from the same manifests
   - fiori-app
   - fiori-app-v4

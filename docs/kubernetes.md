@@ -16,7 +16,8 @@ The manifests are a [Kustomize](https://kustomize.io/) base with overlays. `kube
 ```
 k8s/
   kind-config.yml      # the kind cluster of make k8s-up (and CI)
-  base/                # namespace fiori, and the OData server's Deployment and Service (po-odata-*)
+  base/                # namespace fiori
+    odata-server/      # a Deployment and a Service for the OData server of MODEL (po-odata-server)
     fiori-app/         # a Deployment and a Service for the V2 app (po-fiori-app)
     fiori-app-v4/      # the same for the V4 app (po-fiori-app-v4): fiori-app with its own names and image
   components/
