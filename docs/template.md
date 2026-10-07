@@ -6,6 +6,7 @@ This repository is a GitHub template: **Use this template** on its GitHub page c
 - [2. Your app](#2-your-app)
 - [3. Your tests](#3-your-tests)
 - [With one app](#with-one-app)
+- [Without the draft sample](#without-the-draft-sample)
 - [Upgrading](#upgrading)
 
 ## 1. Your service
@@ -43,13 +44,23 @@ CI opens `test/integration/opaTests.qunit.html` in each app, where SAP Fiori too
 
 ## With one app
 
-To keep only one of the two apps, delete the other's folder and its references. This lists the references of both apps; remove the ones of the app you drop:
+To keep only one of the two purchase order apps, delete the other's folder and its references. This lists the references of both apps; remove the ones of the app you drop:
 
 ```sh
 grep -rn "poapp\|po-fiori-app" --exclude-dir=frontend --exclude-dir=.git .
 ```
 
 They are in `docker-compose.yml`, the `Makefile`, the app's entry in `k8s/base/kustomization.yaml` (`fiori-app` for V2, `fiori-app-v4` for V4; when you drop V2, keep the `fiori-app` folder, since V4 builds on it), the overlays and the Gateway routes, the kind port mappings, the CI workflows and the docs.
+
+## Without the draft sample
+
+The draft sample (`frontend/booksapp`, served by its own OData server on `models/BooksSrv`) shows how draft works against the mock. It doesn't depend on `MODEL`, so it keeps running next to your service. To drop it, delete `frontend/booksapp`, `models/BooksSrv` and `k8s/base/books-*`, and remove their references; this lists them:
+
+```sh
+grep -rn "books\|BooksSrv\|8082\|30083\|30084" --exclude-dir=frontend --exclude-dir=models --exclude-dir=.git .
+```
+
+They are in `docker-compose.yml`, the `Makefile`, `k8s/base/kustomization.yaml`, the overlays and the Gateway routes, the kind port mappings, the CI workflows, Renovate's config and the docs.
 
 ## Upgrading
 

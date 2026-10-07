@@ -1,6 +1,7 @@
 # One Gateway API entry point, routed by hostname, added to an overlay with `components:`:
 #   poapp.localhost    -> the V2 app      (/odata -> the OData server)
 #   poappv4.localhost  -> the V4 app      (/odata -> the OData server)
+#   booksapp.localhost -> the draft sample (/odata -> its own OData server, books-odata-server)
 #   odata.localhost    -> the OData server
 # Needs a Gateway API controller in the cluster (make k8s-gateway-controller installs Envoy
 # Gateway). gatewayclass.yml is the only controller-specific file.

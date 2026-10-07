@@ -22,3 +22,6 @@ resources:
   # The V2 and V4 apps, from the same manifests
   - fiori-app
   - fiori-app-v4
+  # The draft sample: its own OData server and app, from the same manifests
+  - books-odata-server
+  - books-app

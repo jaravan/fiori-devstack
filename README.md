@@ -6,7 +6,7 @@
 
 ![make start-compose starts the OData server on a folder with a metadata.xml, two CSV files and a config.json, plus two Fiori Elements apps; the V2 app opens an open purchase order and approves it, then the V4 app shows the same order as approved](img/hero.gif)
 
-A local Fiori development environment: a mock OData backend and two Fiori Elements apps (OData V2 and V4) running as containers on Docker Compose or Kubernetes. Bring your own service and app; no SAP system, BTP account or VPN needed.
+A local Fiori development environment: a mock OData backend and Fiori Elements apps (OData V2 and V4, and a V4 app with draft) running as containers on Docker Compose or Kubernetes. Bring your own service and app; no SAP system, BTP account or VPN needed.
 
 - **Your service, from its metadata.** The backend is [odata-prova](https://github.com/jaravan/odata-prova): drop in a service's `metadata.xml` (V2 or V4), and it serves it as V2 and V4 at once, with generated mock data or your own CSV files.
 - **Your app, pointed at it.** Change your Fiori app's OData proxy to the server to run it against the mock instead of the real service.
@@ -18,7 +18,8 @@ Not affiliated with or endorsed by SAP.
 
 - **Build the UI before the backend exists.**
 - **Test in CI.** Run your app's OPA or e2e tests against the mock service, as this repo's own CI does.
-- **Move an app from V2 to V4.** Both protocols share one data store, so you can build the V4 app next to the V2 one and compare them, as the two sample apps do.
+- **Move an app from V2 to V4.** Both protocols share one data store, so you can build the V4 app next to the V2 one and compare them, as the two purchase order apps do.
+- **Build draft apps.** Create, Edit, Save and Discard work against the mock as on a CAP or RAP backend, as the draft sample shows.
 - **Demo or teach** with predictable data that a restart resets.
 - **Start your own project** from it: it's a GitHub template, see [below](#start-a-project-from-it).
 
@@ -30,14 +31,16 @@ Needs Docker and `make` (see [Requirements](#requirements)).
 make start-compose
 ```
 
-This starts the OData server with the sample purchase order service, and a V2 and a V4 Fiori Elements app for it:
+This starts the OData server with the sample purchase order service, a V2 and a V4 Fiori Elements app for it, and the draft sample: a V4 app for books with its own server, on a draft-enabled CAP service ([frontend/booksapp](frontend/booksapp/README.md)):
 
 | What         | URL                                              |
 | ------------ | ------------------------------------------------ |
 | Fiori app V2 | http://localhost:8080/index.html                 |
 | Fiori app V4 | http://localhost:8081/index.html                 |
+| Draft sample | http://localhost:8082/index.html                 |
 | OData V2     | http://localhost:3000/odata/v2/PurchaseOrderSrv/ |
 | OData V4     | http://localhost:3000/odata/v4/PurchaseOrderSrv/ |
+| Draft OData  | http://localhost:8082/odata/v4/BooksSrv/         |
 
 `make stop-compose` stops it.
 
@@ -59,7 +62,7 @@ Without Docker, `make start-odata` runs the server with `npx` (Node.js 22 or lat
 | [Docker](https://docs.docker.com/get-started/get-docker/): Engine 25 or later with Compose 2.20.2 or later (any recent Docker Desktop) | Running the stack, on Compose or Kubernetes                                    |
 | `make`                                                                                                                                 | The one-command targets (`make start-compose`, `make odata-up`, `make k8s-up`) |
 | Internet access                                                                                                                        | The Fiori apps, which load UI5 from SAP's CDN. The OData server works offline. |
-| Free ports 3000, 8080 and 8081                                                                                                         | The OData server, the V2 app and the V4 app                                    |
+| Free ports 3000, 8080, 8081 and 8082                                                                                                         | The OData server, the V2 app, the V4 app and the draft sample                                    |
 | [`kubectl`](https://kubernetes.io/docs/tasks/tools/) and [kind](https://kind.sigs.k8s.io/docs/user/quick-start/#installation)          | Only for [Kubernetes](#on-kubernetes)                                          |
 | Node.js 22 with Corepack                                                                                                               | Only to run the server or the apps without Docker                              |
 
@@ -124,7 +127,7 @@ This repo is a GitHub template: **Use this template** gives you a copy where you
 
 ## The OData server
 
-The backend is [odata-prova](https://github.com/jaravan/odata-prova), used as its published image `ghcr.io/jaravan/odata-prova` (its version is pinned in [.env](.env) and [k8s/base/kustomization.yaml](k8s/base/kustomization.yaml)). It supports reads and writes, the common query options and `$batch`, and actions and functions on both protocols. A model's `config.json` can say what an operation changes; in the sample apps, Approve sets an order's status to Approved ([config.json](models/PurchaseOrderSrv/config.json)). Drafts and ETags aren't supported yet.
+The backend is [odata-prova](https://github.com/jaravan/odata-prova), used as its published image `ghcr.io/jaravan/odata-prova` (its version is pinned in [.env](.env) and [k8s/base/kustomization.yaml](k8s/base/kustomization.yaml)). It supports reads and writes, the common query options and `$batch`, and actions and functions on both protocols. A model's `config.json` can say what an operation changes; in the sample apps, Approve sets an order's status to Approved ([config.json](models/PurchaseOrderSrv/config.json)). Draft-enabled services (`Common.DraftRoot`, from CAP or RAP) get the Fiori Elements create and edit flows, as in the draft sample ([models/BooksSrv](models/BooksSrv/README.md)). ETags aren't supported yet.
 
 Derived values aren't recalculated: deleting an item leaves its order's total as it was, since the server stores what it's sent and has no business logic. SAP's fe-mockserver behaves the same unless you write hooks for it.
 
@@ -140,7 +143,7 @@ The stack also runs on a local [kind](https://kind.sigs.k8s.io/) cluster:
 make k8s-up     # creates or reuses the cluster and deploys; make k8s-down deletes it
 ```
 
-The apps use the same URLs as with Compose, so stop one before starting the other. The OData server is reached through the apps: http://localhost:8080/odata/v2/PurchaseOrderSrv/ and http://localhost:8081/odata/v4/PurchaseOrderSrv/. Rerun `make k8s-up` to redeploy after a change, or `make k8s-up MODEL=YourSrv` to serve your own model. The apps are built for `PurchaseOrderSrv`; with another model, call the OData endpoints directly or point your own app at them.
+The apps use the same URLs as with Compose, so stop one before starting the other. The OData servers are reached through the apps: http://localhost:8080/odata/v2/PurchaseOrderSrv/, http://localhost:8081/odata/v4/PurchaseOrderSrv/ and, for the draft sample, http://localhost:8082/odata/v4/BooksSrv/. Rerun `make k8s-up` to redeploy after a change, or `make k8s-up MODEL=YourSrv` to serve your own model. The purchase order apps are built for `PurchaseOrderSrv`; with another model, call the OData endpoints directly or point your own app at them. The draft sample keeps serving `BooksSrv` either way. A cluster created before the draft sample was added has no port 8082: `make k8s-down`, then `make k8s-up`.
 
 `make k8s-up GATEWAY=1` adds a Gateway API entry point, and the Kustomize overlays also run on minikube or Docker Desktop. See [docs/kubernetes.md](docs/kubernetes.md).
 
@@ -149,16 +152,17 @@ The apps use the same URLs as with Compose, so stop one before starting the othe
 - [models](models/) - the services the server can serve, and the image that brings one into Kubernetes
 - [frontend/poapp](frontend/poapp/README.md) - the Fiori Elements purchase order app on OData V2
 - [frontend/poappv4](frontend/poappv4/README.md) - the same app on OData V4 (`sap.fe`)
+- [frontend/booksapp](frontend/booksapp/README.md) - the draft sample: a V4 app for books with Create, Edit, Save and Discard, on its own server and model ([models/BooksSrv](models/BooksSrv/README.md))
 - [k8s](k8s/) - Kustomize manifests: a base, plus overlays for local, NodePort, your own published images and a Gateway ([docs/kubernetes.md](docs/kubernetes.md))
 
 ## Tests and CI
 
-On every push, CI runs both apps' OPA tests against `make start-compose` and against `make k8s-deploy` on a kind cluster, once through the NodePorts and once through the Gateway ([e2e.yml](.github/workflows/e2e.yml)). The manifests are checked with kubeconform and kube-linter ([manifests.yml](.github/workflows/manifests.yml)). The server's own tests run in [odata-prova](https://github.com/jaravan/odata-prova).
+On every push, CI runs the apps' OPA tests (the draft sample's go through Create, Edit, Save and Discard) against `make start-compose` and against `make k8s-deploy` on a kind cluster, once through the NodePorts and once through the Gateway ([e2e.yml](.github/workflows/e2e.yml)). The manifests are checked with kubeconform and kube-linter ([manifests.yml](.github/workflows/manifests.yml)). The server's own tests run in [odata-prova](https://github.com/jaravan/odata-prova).
 
 To run the OPA tests locally against a running stack:
 
 ```sh
-npx ui5-test-runner@5.14.1 --url http://localhost:8080/test/integration/opaTests.qunit.html --url http://localhost:8081/test/integration/opaTests.qunit.html
+npx ui5-test-runner@5.14.1 --url http://localhost:8080/test/integration/opaTests.qunit.html --url http://localhost:8081/test/integration/opaTests.qunit.html --url http://localhost:8082/test/integration/opaTests.qunit.html
 ```
 
 ## Contributing

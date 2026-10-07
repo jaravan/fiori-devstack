@@ -1,5 +1,6 @@
 # The OData server (odata-prova): the server image plus an init container that copies the
-# model image into a shared volume. It serves MODEL (po-odata-server).
+# model image into a shared volume. As is, it serves MODEL (po-odata-server); books-odata-server
+# reuses it for the draft sample's own model.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 

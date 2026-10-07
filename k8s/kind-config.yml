@@ -1,7 +1,9 @@
 # The local kind cluster, created by make k8s-up (and by CI). The NodePorts of
 # overlays/nodeport and overlays/nodeport-gateway are mapped to the host, so the apps are on
-# localhost:8080 (V2) and localhost:8081 (V4), and the Gateway on 8090, without kubectl
-# port-forward, which drops connections under UI5's parallel requests.
+# localhost:8080 (V2), localhost:8081 (V4) and localhost:8082 (the draft sample), and the Gateway
+# on 8090, without kubectl port-forward, which drops connections under UI5's parallel requests.
+# Port mappings are fixed when the cluster is created: after a change here, make k8s-down and
+# make k8s-up again.
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
@@ -11,5 +13,7 @@ nodes:
         hostPort: 8080
       - containerPort: 30082 # po-fiori-app-v4
         hostPort: 8081
+      - containerPort: 30083 # books-fiori-app
+        hostPort: 8082
       - containerPort: 30090 # the Gateway (Envoy), with overlays/nodeport-gateway
         hostPort: 8090

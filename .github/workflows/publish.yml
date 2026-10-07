@@ -1,6 +1,6 @@
 name: publish
 
-# Builds the three images of this repo for amd64 and arm64 and pushes them to GHCR as
+# Builds the five images of this repo for amd64 and arm64 and pushes them to GHCR as
 # ghcr.io/<owner>/<image>:<version>, for k8s/overlays/published. Run it by hand in your copy of
 # the repo (Actions > publish > Run workflow): the sample images aren't public. New GHCR
 # packages start private; make yours public in their package settings, or give the cluster
@@ -30,6 +30,12 @@ jobs:
             context: frontend/poapp
           - name: po-fiori-app-v4
             context: frontend/poappv4
+          # The draft sample: its model is always BooksSrv
+          - name: books-odata-model
+            context: models
+            model: BooksSrv
+          - name: books-fiori-app
+            context: frontend/booksapp
     steps:
       - name: Check the version
         env:
@@ -64,7 +70,7 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ghcr.io/${{ env.OWNER }}/${{ matrix.name }}:${{ inputs.version }}
-          # Only models/Dockerfile uses it
-          build-args: MODEL=${{ env.MODEL }}
+          # Only models/Dockerfile uses it: the matrix's model, or MODEL from .env
+          build-args: MODEL=${{ matrix.model || env.MODEL }}
           # Links the package to this repository on GitHub
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}

@@ -15,10 +15,10 @@ make start-poapp     # the V2 app against that server, with live reload
 
 ## Test
 
-The OPA tests of both apps run against a running stack (`make k8s-up` or `make start-compose`):
+The OPA tests of the apps run against a running stack (`make k8s-up` or `make start-compose`):
 
 ```sh
-npx ui5-test-runner@5.14.1 --url http://localhost:8080/test/integration/opaTests.qunit.html --url http://localhost:8081/test/integration/opaTests.qunit.html
+npx ui5-test-runner@5.14.1 --url http://localhost:8080/test/integration/opaTests.qunit.html --url http://localhost:8081/test/integration/opaTests.qunit.html --url http://localhost:8082/test/integration/opaTests.qunit.html
 ```
 
 CI runs all of this on every push and pull request, plus kubeconform and kube-linter on the manifests.

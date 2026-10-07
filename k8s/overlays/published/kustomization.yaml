@@ -19,3 +19,9 @@ images:
   - name: po-fiori-app-v4
     newName: ghcr.io/your-github-user/po-fiori-app-v4
     newTag: 1.0.0
+  - name: books-odata-model
+    newName: ghcr.io/your-github-user/books-odata-model
+    newTag: 1.0.0
+  - name: books-fiori-app
+    newName: ghcr.io/your-github-user/books-fiori-app
+    newTag: 1.0.0

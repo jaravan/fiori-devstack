@@ -12,14 +12,14 @@
   ],
   timezone: "Europe/Athens",
   schedule: ["before 6am on monday"],
-  // Refreshes both apps' yarn.lock, whose ranges ("1", "2", "^4.0.0") otherwise never move
+  // Refreshes the apps' yarn.lock, whose ranges ("1", "2", "^4.0.0") otherwise never move
   lockFileMaintenance: {
     enabled: true,
     schedule: ["before 6am on monday"],
   },
 
   packageRules: [
-    // The e2e workflow runs both apps' OPA tests on Compose and kind, so small updates merge
+    // The e2e workflow runs the apps' OPA tests on Compose and kind, so small updates merge
     // themselves once it passes. Minor and major updates wait for a review.
     {
       matchUpdateTypes: ["patch", "digest", "pin", "pinDigest", "lockFileMaintenance"],
@@ -31,11 +31,13 @@
         "po-odata-model",
         "po-fiori-app",
         "po-fiori-app-v4",
+        "books-odata-model",
+        "books-fiori-app",
         "ghcr.io/your-github-user/**",
       ],
       enabled: false,
     },
-    // The UI5 tooling of both apps in one PR
+    // The UI5 tooling of the apps in one PR
     {
       matchFileNames: ["frontend/**"],
       matchPackageNames: ["@sap/**", "@sap-ux/**", "@ui5/**"],
