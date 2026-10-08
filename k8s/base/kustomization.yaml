@@ -13,7 +13,7 @@ labels:
 # The OData server's version; keep it the same as ODATA_PROVA_VERSION in .env (CI checks it)
 images:
   - name: ghcr.io/jaravan/odata-prova
-    newTag: 0.2.1
+    newTag: 0.2.2
 
 resources:
   - namespace.yml
