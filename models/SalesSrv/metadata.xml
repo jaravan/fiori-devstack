@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="4.0" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx">
+  <edmx:Reference Uri="https://oasis-tcs.github.io/odata-vocabularies/vocabularies/Org.OData.Aggregation.V1.xml">
+    <edmx:Include Alias="Aggregation" Namespace="Org.OData.Aggregation.V1"/>
+  </edmx:Reference>
+  <edmx:Reference Uri="https://oasis-tcs.github.io/odata-vocabularies/vocabularies/Org.OData.Capabilities.V1.xml">
+    <edmx:Include Alias="Capabilities" Namespace="Org.OData.Capabilities.V1"/>
+  </edmx:Reference>
+  <edmx:Reference Uri="https://sap.github.io/odata-vocabularies/vocabularies/Common.xml">
+    <edmx:Include Alias="Common" Namespace="com.sap.vocabularies.Common.v1"/>
+  </edmx:Reference>
+  <edmx:Reference Uri="https://oasis-tcs.github.io/odata-vocabularies/vocabularies/Org.OData.Core.V1.xml">
+    <edmx:Include Alias="Core" Namespace="Org.OData.Core.V1"/>
+  </edmx:Reference>
+  <edmx:Reference Uri="https://sap.github.io/odata-vocabularies/vocabularies/Hierarchy.xml">
+    <edmx:Include Alias="Hierarchy" Namespace="com.sap.vocabularies.Hierarchy.v1"/>
+  </edmx:Reference>
+  <edmx:Reference Uri="https://oasis-tcs.github.io/odata-vocabularies/vocabularies/Org.OData.Measures.V1.xml">
+    <edmx:Include Alias="Measures" Namespace="Org.OData.Measures.V1"/>
+  </edmx:Reference>
+  <edmx:DataServices>
+    <Schema Namespace="SalesService" xmlns="http://docs.oasis-open.org/odata/ns/edm">
+      <Annotation Term="Core.Links">
+        <Collection>
+          <Record>
+            <PropertyValue Property="rel" String="author"/>
+            <PropertyValue Property="href" String="https://cap.cloud.sap"/>
+          </Record>
+        </Collection>
+      </Annotation>
+      <EntityContainer Name="EntityContainer">
+        <EntitySet Name="Sales" EntityType="SalesService.Sales"/>
+        <EntitySet Name="Categories" EntityType="SalesService.Categories">
+          <NavigationPropertyBinding Path="parent" Target="Categories"/>
+        </EntitySet>
+      </EntityContainer>
+      <EntityType Name="Sales">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Int32" Nullable="false"/>
+        <Property Name="year" Type="Edm.String" MaxLength="4"/>
+        <Property Name="region" Type="Edm.String" MaxLength="20"/>
+        <Property Name="country" Type="Edm.String" MaxLength="30"/>
+        <Property Name="category" Type="Edm.String" MaxLength="30"/>
+        <Property Name="product" Type="Edm.String" MaxLength="40"/>
+        <Property Name="quantity" Type="Edm.Int64"/>
+        <Property Name="revenue" Type="Edm.Decimal" Precision="15" Scale="2"/>
+        <Property Name="currency" Type="Edm.String" MaxLength="3"/>
+      </EntityType>
+      <EntityType Name="Categories">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Int32" Nullable="false"/>
+        <Property Name="name" Type="Edm.String" MaxLength="40"/>
+        <NavigationProperty Name="parent" Type="SalesService.Categories">
+          <ReferentialConstraint Property="parent_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="parent_ID" Type="Edm.Int32"/>
+        <Property Name="LimitedDescendantCount" Type="Edm.Int32"/>
+        <Property Name="DistanceFromRoot" Type="Edm.Int32"/>
+        <Property Name="DrillState" Type="Edm.String"/>
+        <Property Name="LimitedRank" Type="Edm.Int32"/>
+      </EntityType>
+      <Annotations Target="SalesService.Sales">
+        <Annotation Term="Aggregation.ApplySupported">
+          <Record Type="Aggregation.ApplySupportedType">
+            <PropertyValue Property="Transformations">
+              <Collection>
+                <String>aggregate</String>
+                <String>topcount</String>
+                <String>bottomcount</String>
+                <String>identity</String>
+                <String>concat</String>
+                <String>groupby</String>
+                <String>filter</String>
+                <String>search</String>
+                <String>orderby</String>
+                <String>top</String>
+                <String>skip</String>
+              </Collection>
+            </PropertyValue>
+            <PropertyValue Property="GroupableProperties">
+              <Collection>
+                <PropertyPath>year</PropertyPath>
+                <PropertyPath>region</PropertyPath>
+                <PropertyPath>country</PropertyPath>
+                <PropertyPath>category</PropertyPath>
+                <PropertyPath>product</PropertyPath>
+                <PropertyPath>currency</PropertyPath>
+              </Collection>
+            </PropertyValue>
+            <PropertyValue Property="AggregatableProperties">
+              <Collection>
+                <Record Type="Aggregation.AggregatablePropertyType">
+                  <PropertyValue Property="Property" PropertyPath="revenue"/>
+                </Record>
+                <Record Type="Aggregation.AggregatablePropertyType">
+                  <PropertyValue Property="Property" PropertyPath="quantity"/>
+                </Record>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+        <Annotation Term="Aggregation.CustomAggregate" Qualifier="revenue" String="Edm.Decimal"/>
+        <Annotation Term="Aggregation.CustomAggregate" Qualifier="quantity" String="Edm.Int64"/>
+        <Annotation Term="Aggregation.CustomAggregate" Qualifier="currency" String="Edm.String"/>
+      </Annotations>
+      <Annotations Target="SalesService.EntityContainer/Sales">
+        <Annotation Term="Aggregation.ApplySupported">
+          <Record Type="Aggregation.ApplySupportedType">
+            <PropertyValue Property="Transformations">
+              <Collection>
+                <String>aggregate</String>
+                <String>topcount</String>
+                <String>bottomcount</String>
+                <String>identity</String>
+                <String>concat</String>
+                <String>groupby</String>
+                <String>filter</String>
+                <String>search</String>
+                <String>orderby</String>
+                <String>top</String>
+                <String>skip</String>
+              </Collection>
+            </PropertyValue>
+            <PropertyValue Property="GroupableProperties">
+              <Collection>
+                <PropertyPath>year</PropertyPath>
+                <PropertyPath>region</PropertyPath>
+                <PropertyPath>country</PropertyPath>
+                <PropertyPath>category</PropertyPath>
+                <PropertyPath>product</PropertyPath>
+                <PropertyPath>currency</PropertyPath>
+              </Collection>
+            </PropertyValue>
+            <PropertyValue Property="AggregatableProperties">
+              <Collection>
+                <Record Type="Aggregation.AggregatablePropertyType">
+                  <PropertyValue Property="Property" PropertyPath="revenue"/>
+                </Record>
+                <Record Type="Aggregation.AggregatablePropertyType">
+                  <PropertyValue Property="Property" PropertyPath="quantity"/>
+                </Record>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+        <Annotation Term="Aggregation.CustomAggregate" Qualifier="revenue" String="Edm.Decimal"/>
+        <Annotation Term="Aggregation.CustomAggregate" Qualifier="quantity" String="Edm.Int64"/>
+        <Annotation Term="Aggregation.CustomAggregate" Qualifier="currency" String="Edm.String"/>
+        <Annotation Term="Capabilities.DeleteRestrictions">
+          <Record Type="Capabilities.DeleteRestrictionsType">
+            <PropertyValue Property="Deletable" Bool="false"/>
+          </Record>
+        </Annotation>
+        <Annotation Term="Capabilities.InsertRestrictions">
+          <Record Type="Capabilities.InsertRestrictionsType">
+            <PropertyValue Property="Insertable" Bool="false"/>
+          </Record>
+        </Annotation>
+        <Annotation Term="Capabilities.UpdateRestrictions">
+          <Record Type="Capabilities.UpdateRestrictionsType">
+            <PropertyValue Property="Updatable" Bool="false"/>
+          </Record>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="SalesService.Sales/revenue">
+        <Annotation Term="Measures.ISOCurrency" Path="currency"/>
+      </Annotations>
+      <Annotations Target="SalesService.Categories">
+        <Annotation Term="Aggregation.RecursiveHierarchy" Qualifier="CategoriesHierarchy">
+          <Record Type="Aggregation.RecursiveHierarchyType">
+            <PropertyValue Property="NodeProperty" PropertyPath="ID"/>
+            <PropertyValue Property="ParentNavigationProperty" NavigationPropertyPath="parent"/>
+          </Record>
+        </Annotation>
+        <Annotation Term="Hierarchy.RecursiveHierarchy" Qualifier="CategoriesHierarchy">
+          <Record Type="Hierarchy.RecursiveHierarchyType">
+            <PropertyValue Property="LimitedDescendantCount" Path="LimitedDescendantCount"/>
+            <PropertyValue Property="DistanceFromRoot" Path="DistanceFromRoot"/>
+            <PropertyValue Property="DrillState" Path="DrillState"/>
+            <PropertyValue Property="LimitedRank" Path="LimitedRank"/>
+          </Record>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="SalesService.EntityContainer/Categories">
+        <Annotation Term="Capabilities.DeleteRestrictions">
+          <Record Type="Capabilities.DeleteRestrictionsType">
+            <PropertyValue Property="Deletable" Bool="false"/>
+          </Record>
+        </Annotation>
+        <Annotation Term="Capabilities.InsertRestrictions">
+          <Record Type="Capabilities.InsertRestrictionsType">
+            <PropertyValue Property="Insertable" Bool="false"/>
+          </Record>
+        </Annotation>
+        <Annotation Term="Capabilities.UpdateRestrictions">
+          <Record Type="Capabilities.UpdateRestrictionsType">
+            <PropertyValue Property="Updatable" Bool="false"/>
+          </Record>
+        </Annotation>
+        <Annotation Term="Capabilities.FilterRestrictions">
+          <Record Type="Capabilities.FilterRestrictionsType">
+            <PropertyValue Property="NonFilterableProperties">
+              <Collection>
+                <PropertyPath>LimitedDescendantCount</PropertyPath>
+                <PropertyPath>DistanceFromRoot</PropertyPath>
+                <PropertyPath>DrillState</PropertyPath>
+                <PropertyPath>LimitedRank</PropertyPath>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+        <Annotation Term="Capabilities.SortRestrictions">
+          <Record Type="Capabilities.SortRestrictionsType">
+            <PropertyValue Property="NonSortableProperties">
+              <Collection>
+                <PropertyPath>LimitedDescendantCount</PropertyPath>
+                <PropertyPath>DistanceFromRoot</PropertyPath>
+                <PropertyPath>DrillState</PropertyPath>
+                <PropertyPath>LimitedRank</PropertyPath>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="SalesService.Categories/LimitedDescendantCount">
+        <Annotation Term="Core.Computed" Bool="true"/>
+      </Annotations>
+      <Annotations Target="SalesService.Categories/DistanceFromRoot">
+        <Annotation Term="Core.Computed" Bool="true"/>
+      </Annotations>
+      <Annotations Target="SalesService.Categories/DrillState">
+        <Annotation Term="Core.Computed" Bool="true"/>
+      </Annotations>
+      <Annotations Target="SalesService.Categories/LimitedRank">
+        <Annotation Term="Core.Computed" Bool="true"/>
+      </Annotations>
+    </Schema>
+  </edmx:DataServices>
+</edmx:Edmx>

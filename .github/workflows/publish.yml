@@ -1,6 +1,6 @@
 name: publish
 
-# Builds the five images of this repo for amd64 and arm64 and pushes them to GHCR as
+# Builds the seven images of this repo for amd64 and arm64 and pushes them to GHCR as
 # ghcr.io/<owner>/<image>:<version>, for k8s/overlays/published. Run it by hand in your copy of
 # the repo (Actions > publish > Run workflow): the sample images aren't public. New GHCR
 # packages start private; make yours public in their package settings, or give the cluster
@@ -36,6 +36,12 @@ jobs:
             model: BooksSrv
           - name: books-fiori-app
             context: frontend/booksapp
+          # The analytics sample: its model is always SalesSrv
+          - name: sales-odata-model
+            context: models
+            model: SalesSrv
+          - name: sales-fiori-app
+            context: frontend/salesapp
     steps:
       - name: Check the version
         env:

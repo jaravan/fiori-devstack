@@ -25,3 +25,6 @@ resources:
   # The draft sample: its own OData server and app, from the same manifests
   - books-odata-server
   - books-app
+  # The analytics sample: its own OData server and app, from the same manifests
+  - sales-odata-server
+  - sales-app

@@ -2,7 +2,8 @@ name: e2e
 
 # Runs the apps' OPA tests against the stack as developers start it: once on Docker
 # Compose (make start-compose) and once on Kubernetes (make k8s-deploy on kind). The draft
-# sample's journey goes through Create, Edit, Save and Discard.
+# sample's journey goes through Create, Edit, Save and Discard; the analytics sample's through
+# the chart, the grouped table and the tree table.
 on:
   push:
     branches: [main]
@@ -19,12 +20,13 @@ permissions:
 
 env:
   # Opens the test pages the app containers serve (V2 on 8080, V4 on 8081, the draft sample
-  # on 8082) and fails the job on a failing test
+  # on 8082, the analytics sample on 8083) and fails the job on a failing test
   OPA: >-
     npx --yes ui5-test-runner@5.14.1 --ci
     --url http://localhost:8080/test/integration/opaTests.qunit.html
     --url http://localhost:8081/test/integration/opaTests.qunit.html
     --url http://localhost:8082/test/integration/opaTests.qunit.html
+    --url http://localhost:8083/test/integration/opaTests.qunit.html
 
 jobs:
   compose:
@@ -69,8 +71,8 @@ jobs:
       - run: make k8s-gateway-controller
 
       # Builds the images, loads them into kind, applies the nodeport-gateway overlay and waits
-      # for the rollouts. Its NodePorts are the ones k8s/kind-config.yml maps to 8080/8081/8082
-      # (the apps) and 8090 (the Gateway).
+      # for the rollouts. Its NodePorts are the ones k8s/kind-config.yml maps to
+      # 8080/8081/8082/8083 (the apps) and 8090 (the Gateway).
       - run: make k8s-deploy OVERLAY=nodeport-gateway
 
       - name: Wait for the Gateway
@@ -88,6 +90,7 @@ jobs:
           --url http://poapp.localhost:8090/test/integration/opaTests.qunit.html
           --url http://poappv4.localhost:8090/test/integration/opaTests.qunit.html
           --url http://booksapp.localhost:8090/test/integration/opaTests.qunit.html
+          --url http://salesapp.localhost:8090/test/integration/opaTests.qunit.html
 
       - if: failure()
         run: |

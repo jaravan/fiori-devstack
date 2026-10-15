@@ -45,6 +45,24 @@ services:
       start_period: 30s
       start_interval: 2s
     restart: unless-stopped
+  sales-odata-server:
+    # The analytics sample's own odata-prova: the same image, serving the CAP service in
+    # models/SalesSrv (aggregation and a hierarchy) for sales-fiori-app, whichever MODEL
+    # po-odata-server serves. No host port: reach it through the app, e.g.
+    # http://localhost:8083/odata/v4/SalesSrv/
+    image: ghcr.io/jaravan/odata-prova:${ODATA_PROVA_VERSION:?set in .env}
+    volumes:
+      - ./models:/models:ro
+    environment:
+      MODEL_DIR: /models/SalesSrv
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+      start_interval: 2s
+    restart: unless-stopped
   po-fiori-app:
     build: ./frontend/poapp
     image: po-fiori-app:1.0.0
@@ -89,6 +107,24 @@ services:
       - "${APP_BOOKS_PORT:-8082}:8080"
     depends_on:
       books-odata-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+      # Check every second while starting, so --wait returns as soon as nginx is up
+      start_interval: 1s
+    restart: unless-stopped
+  sales-fiori-app:
+    build: ./frontend/salesapp
+    image: sales-fiori-app:1.0.0
+    # The analytics sample (Fiori Elements V4): its nginx proxies /odata/ to sales-odata-server:3000
+    ports:
+      - "${APP_SALES_PORT:-8083}:8080"
+    depends_on:
+      sales-odata-server:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/healthz"]

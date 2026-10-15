@@ -15,7 +15,8 @@ patches:
       - op: add
         path: /spec/template/spec/containers/0/imagePullPolicy
         value: Never
-  # The model init container of both OData servers (po-odata-server, books-odata-server)
+  # The model init container of the OData servers (po-odata-server, books-odata-server,
+  # sales-odata-server)
   - target:
       kind: Deployment
       labelSelector: app.kubernetes.io/component=backend

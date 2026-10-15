@@ -1,0 +1,38 @@
+# The analytics sample's OData server: odata-server with its own names, labels and model image
+# (sales-odata-model, built from models/SalesSrv), so it serves the CAP service with aggregation
+# and a hierarchy whichever MODEL po-odata-server serves
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../odata-server
+
+labels:
+  - pairs:
+      app.kubernetes.io/name: sales-odata-server
+    includeSelectors: true
+
+images:
+  - name: po-odata-model
+    newName: sales-odata-model
+
+patches:
+  - target:
+      kind: Deployment
+    options:
+      allowNameChange: true
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: sales-odata-server
+      - op: replace
+        path: /spec/template/spec/containers/0/name
+        value: sales-odata-server
+  - target:
+      kind: Service
+    options:
+      allowNameChange: true
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: sales-odata-server

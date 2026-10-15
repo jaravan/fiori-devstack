@@ -5,6 +5,8 @@ APP_PORT ?= 8080
 APP_V4_PORT ?= 8081
 # The draft sample's app (frontend/booksapp), served by its own OData server on models/BooksSrv
 APP_BOOKS_PORT ?= 8082
+# The analytics sample's app (frontend/salesapp), served by its own OData server on models/SalesSrv
+APP_SALES_PORT ?= 8083
 # MODEL, the folder under models/ to serve (make k8s-up MODEL=YourSrv), and
 # ODATA_PROVA_VERSION, the version of the OData server: defaults shared with docker-compose.yml
 include .env
@@ -25,17 +27,21 @@ KIND_NODE_IMAGE ?= kindest/node:v1.34.11
 NS := fiori
 # The images built here. Tags must match docker-compose.yml and the Deployments in k8s/base; the
 # server image is pulled from GHCR by the cluster itself
-IMAGES := po-odata-model:1.0.0 po-fiori-app:1.0.0 po-fiori-app-v4:1.0.0 books-odata-model:1.0.0 books-fiori-app:1.0.0
+IMAGES := po-odata-model:1.0.0 po-fiori-app:1.0.0 po-fiori-app-v4:1.0.0 books-odata-model:1.0.0 books-fiori-app:1.0.0 \
+	sales-odata-model:1.0.0 sales-fiori-app:1.0.0
 # Compose builds the apps; the model images are only used by Kubernetes
 BUILD := docker compose build && docker build -q -t po-odata-model:1.0.0 --build-arg MODEL=$(MODEL) models \
-	&& docker build -q -t books-odata-model:1.0.0 --build-arg MODEL=BooksSrv models
+	&& docker build -q -t books-odata-model:1.0.0 --build-arg MODEL=BooksSrv models \
+	&& docker build -q -t sales-odata-model:1.0.0 --build-arg MODEL=SalesSrv models
 # minikube with containerd (its default runtime) has no Docker daemon for docker-env: build
 # inside the cluster instead (BuildKit takes build args as opt=build-arg:NAME=value)
 MINIKUBE_BUILD := minikube image build -t po-fiori-app:1.0.0 frontend/poapp \
 	&& minikube image build -t po-fiori-app-v4:1.0.0 frontend/poappv4 \
 	&& minikube image build -t books-fiori-app:1.0.0 frontend/booksapp \
+	&& minikube image build -t sales-fiori-app:1.0.0 frontend/salesapp \
 	&& minikube image build -t po-odata-model:1.0.0 --build-opt=opt=build-arg:MODEL=$(MODEL) models \
-	&& minikube image build -t books-odata-model:1.0.0 --build-opt=opt=build-arg:MODEL=BooksSrv models
+	&& minikube image build -t books-odata-model:1.0.0 --build-opt=opt=build-arg:MODEL=BooksSrv models \
+	&& minikube image build -t sales-odata-model:1.0.0 --build-opt=opt=build-arg:MODEL=SalesSrv models
 
 # Only the OData server, on Docker (make start-compose also starts the Fiori apps)
 odata-up:
@@ -59,15 +65,16 @@ start-odata:
 start-poapp:
 	cd frontend/poapp && yarn run start
 
-# The OData server and the Fiori apps (with the draft sample and its server), on Docker: the
-# quick start of the README
+# The OData server and the Fiori apps (with the draft and analytics samples and their servers), on
+# Docker: the quick start of the README
 start-compose:
 	@docker compose build -q
 	@MODEL=$(MODEL) MOCK_ROWS=$(MOCK_ROWS) PORT=$(PORT) APP_PORT=$(APP_PORT) APP_V4_PORT=$(APP_V4_PORT) \
-	  APP_BOOKS_PORT=$(APP_BOOKS_PORT) docker compose up -d --wait
+	  APP_BOOKS_PORT=$(APP_BOOKS_PORT) APP_SALES_PORT=$(APP_SALES_PORT) docker compose up -d --wait
 	@echo "Fiori app V2: http://localhost:$(APP_PORT)/index.html"
 	@echo "Fiori app V4: http://localhost:$(APP_V4_PORT)/index.html"
 	@echo "Draft sample: http://localhost:$(APP_BOOKS_PORT)/index.html"
+	@echo "Analytics:    http://localhost:$(APP_SALES_PORT)/index.html"
 	@echo "OData V2:     http://localhost:$(PORT)/odata/v2/$(MODEL)/"
 	@echo "OData V4:     http://localhost:$(PORT)/odata/v4/$(MODEL)/"
 
@@ -93,16 +100,19 @@ k8s-deploy:
 	$(MAKE) --no-print-directory k8s-images
 	kubectl apply -k k8s/overlays/$(OVERLAY)
 	kubectl -n $(NS) rollout restart deployment/po-odata-server deployment/po-fiori-app deployment/po-fiori-app-v4 \
-	  deployment/books-odata-server deployment/books-fiori-app
+	  deployment/books-odata-server deployment/books-fiori-app deployment/sales-odata-server deployment/sales-fiori-app
 	kubectl -n $(NS) rollout status deployment/po-odata-server --timeout=360s
 	kubectl -n $(NS) rollout status deployment/po-fiori-app --timeout=180s
 	kubectl -n $(NS) rollout status deployment/po-fiori-app-v4 --timeout=180s
 	kubectl -n $(NS) rollout status deployment/books-odata-server --timeout=180s
 	kubectl -n $(NS) rollout status deployment/books-fiori-app --timeout=180s
+	kubectl -n $(NS) rollout status deployment/sales-odata-server --timeout=180s
+	kubectl -n $(NS) rollout status deployment/sales-fiori-app --timeout=180s
 	@if [ "$(OVERLAY)" = local ]; then \
 	  echo "Fiori PO app:    kubectl -n $(NS) port-forward svc/po-fiori-app $(APP_PORT):8080, then http://localhost:$(APP_PORT)/index.html"; \
 	  echo "Fiori PO app V4: kubectl -n $(NS) port-forward svc/po-fiori-app-v4 $(APP_V4_PORT):8080, then http://localhost:$(APP_V4_PORT)/index.html"; \
 	  echo "Draft sample:    kubectl -n $(NS) port-forward svc/books-fiori-app $(APP_BOOKS_PORT):8080, then http://localhost:$(APP_BOOKS_PORT)/index.html"; \
+	  echo "Analytics:       kubectl -n $(NS) port-forward svc/sales-fiori-app $(APP_SALES_PORT):8080, then http://localhost:$(APP_SALES_PORT)/index.html"; \
 	fi
 
 # Zero-setup Kubernetes: a local kind cluster (created once, reused after) with the apps on
@@ -122,16 +132,19 @@ ifdef GATEWAY
 	@echo "  Fiori PO app:    http://poapp.localhost:8090/index.html"
 	@echo "  Fiori PO app V4: http://poappv4.localhost:8090/index.html"
 	@echo "  Draft sample:    http://booksapp.localhost:8090/index.html"
+	@echo "  Analytics:       http://salesapp.localhost:8090/index.html"
 	@echo "  OData:           http://odata.localhost:8090/odata/v4/$(MODEL)/"
 	@echo "Directly:"
 	@echo "  Fiori PO app:    http://localhost:8080/index.html"
 	@echo "  Fiori PO app V4: http://localhost:8081/index.html"
 	@echo "  Draft sample:    http://localhost:8082/index.html"
+	@echo "  Analytics:       http://localhost:8083/index.html"
 else
 	$(MAKE) --no-print-directory k8s-deploy OVERLAY=nodeport
 	@echo "Fiori PO app:    http://localhost:8080/index.html"
 	@echo "Fiori PO app V4: http://localhost:8081/index.html"
 	@echo "Draft sample:    http://localhost:8082/index.html"
+	@echo "Analytics:       http://localhost:8083/index.html"
 endif
 
 k8s-down:

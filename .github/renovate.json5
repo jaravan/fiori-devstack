@@ -33,6 +33,8 @@
         "po-fiori-app-v4",
         "books-odata-model",
         "books-fiori-app",
+        "sales-odata-model",
+        "sales-fiori-app",
         "ghcr.io/your-github-user/**",
       ],
       enabled: false,

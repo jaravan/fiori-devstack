@@ -25,3 +25,9 @@ images:
   - name: books-fiori-app
     newName: ghcr.io/your-github-user/books-fiori-app
     newTag: 1.0.0
+  - name: sales-odata-model
+    newName: ghcr.io/your-github-user/sales-odata-model
+    newTag: 1.0.0
+  - name: sales-fiori-app
+    newName: ghcr.io/your-github-user/sales-fiori-app
+    newTag: 1.0.0

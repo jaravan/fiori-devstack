@@ -7,6 +7,7 @@ This repository is a GitHub template: **Use this template** on its GitHub page c
 - [3. Your tests](#3-your-tests)
 - [With one app](#with-one-app)
 - [Without the draft sample](#without-the-draft-sample)
+- [Without the analytics sample](#without-the-analytics-sample)
 - [Upgrading](#upgrading)
 
 ## 1. Your service
@@ -61,6 +62,16 @@ grep -rn "books\|BooksSrv\|8082\|30083\|30084" --exclude-dir=frontend --exclude-
 ```
 
 They are in `docker-compose.yml`, the `Makefile`, `k8s/base/kustomization.yaml`, the overlays and the Gateway routes, the kind port mappings, the CI workflows, Renovate's config and the docs.
+
+## Without the analytics sample
+
+The analytics sample (`frontend/salesapp`, served by its own OData server on `models/SalesSrv`) shows how an Analytical List Page and a tree table work against the mock. Like the draft sample, it doesn't depend on `MODEL`. To drop it, delete `frontend/salesapp`, `models/SalesSrv` and `k8s/base/sales-*`, and remove their references; this lists them:
+
+```sh
+grep -rn "sales\|SalesSrv\|8083\|30085\|30086" --exclude-dir=frontend --exclude-dir=models --exclude-dir=.git .
+```
+
+They are in the same places as the draft sample's.
 
 ## Upgrading
 
