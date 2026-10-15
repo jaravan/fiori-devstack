@@ -139,7 +139,7 @@ See odata-prova's [README](https://github.com/jaravan/odata-prova#readme) for th
 
 ## On Kubernetes
 
-![make k8s-up creates a local kind cluster and deploys the OData server and both Fiori apps; kubectl shows the running pods and NodePort Services; the V2 app on localhost:8080 lists the purchase orders, and the V4 app on localhost:8081 opens one](img/stack.gif)
+![make k8s-up creates a local kind cluster and deploys the OData servers and the Fiori apps; kubectl shows the running pods and NodePort Services; the V2 app on localhost:8080 lists the purchase orders, the V4 app on localhost:8081 opens one, the draft sample on 8082 opens a book, and the analytics sample on 8083 shows its chart and grouped table](img/stack.gif)
 
 The stack also runs on a local [kind](https://kind.sigs.k8s.io/) cluster:
 

@@ -176,7 +176,7 @@ The other overlays need the images built on your machine. For a cluster that can
 
 Without a Gateway, each app has its own way in: a port per app. A [Gateway API](https://gateway-api.sigs.k8s.io/) Gateway is one entry point in front of everything that sends each request to the right app by hostname. On a laptop it adds no features; in a real cluster it is how many services share one address, hostnames and TLS.
 
-![make k8s-up GATEWAY=1 creates a kind cluster, installs Envoy Gateway and deploys the stack with a Gateway; kubectl shows the Gateway programmed and the routes for poapp.localhost, poappv4.localhost and odata.localhost; the V2 and V4 apps open through the Gateway on port 8090](../img/gateway.gif)
+![make k8s-up GATEWAY=1 creates a kind cluster, installs Envoy Gateway and deploys the stack with a Gateway; kubectl shows the Gateway programmed and the routes for poapp.localhost, poappv4.localhost, booksapp.localhost, salesapp.localhost and odata.localhost; the V2 and V4 apps, the draft sample and the analytics sample open through the Gateway on port 8090](../img/gateway.gif)
 
 | Hostname             | Goes to                                                      |
 | -------------------- | ------------------------------------------------------------ |
