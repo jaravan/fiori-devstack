@@ -4,7 +4,7 @@
 [![manifests](https://github.com/jaravan/fiori-devstack/actions/workflows/manifests.yml/badge.svg)](https://github.com/jaravan/fiori-devstack/actions/workflows/manifests.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-![make start-compose starts the OData server on a folder with a metadata.xml, two CSV files and a config.json, plus two Fiori Elements apps; the V2 app opens an open purchase order and approves it, then the V4 app shows the same order as approved](img/hero.gif)
+![make start-compose starts the OData server on a folder with a metadata.xml, two CSV files and a config.json, plus the Fiori Elements apps; the V2 app opens an open purchase order and approves it, and the V4 app shows the same order as approved; the draft sample creates a book; the analytics sample shows revenue by category in a chart above a table grouped by region, then a category tree](img/hero.gif)
 
 A local Fiori development environment: a mock OData backend and Fiori Elements apps (OData V2 and V4, a V4 app with draft, and an analytical V4 app) running as containers on Docker Compose or Kubernetes. Bring your own service and app; no SAP system, BTP account or VPN needed.
 
