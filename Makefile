@@ -22,7 +22,7 @@ ENVOY_GATEWAY_VERSION ?= v1.9.2
 # The local kind cluster of make k8s-up. Kubernetes 1.34 still runs on cgroup v1 hosts (like
 # older WSL setups) and is supported by Envoy Gateway, so the same cluster can run the Gateway.
 KIND_CLUSTER ?= fiori
-KIND_NODE_IMAGE ?= kindest/node:v1.34.11
+KIND_NODE_IMAGE ?= kindest/node:v1.36.4
 # Namespace the manifests deploy into (k8s/base/kustomization.yaml)
 NS := fiori
 # The images built here. Tags must match docker-compose.yml and the Deployments in k8s/base; the
