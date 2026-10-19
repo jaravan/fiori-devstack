@@ -167,7 +167,7 @@ On every push, CI runs the apps' OPA tests (the draft sample's go through Create
 To run the OPA tests locally against a running stack:
 
 ```sh
-npx ui5-test-runner@5.14.1 --url http://localhost:8080/test/integration/opaTests.qunit.html --url http://localhost:8081/test/integration/opaTests.qunit.html --url http://localhost:8082/test/integration/opaTests.qunit.html --url http://localhost:8083/test/integration/opaTests.qunit.html
+npx ui5-test-runner@5.14.2 --url http://localhost:8080/test/integration/opaTests.qunit.html --url http://localhost:8081/test/integration/opaTests.qunit.html --url http://localhost:8082/test/integration/opaTests.qunit.html --url http://localhost:8083/test/integration/opaTests.qunit.html
 ```
 
 ## Contributing

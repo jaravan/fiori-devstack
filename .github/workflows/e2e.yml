@@ -22,7 +22,7 @@ env:
   # Opens the test pages the app containers serve (V2 on 8080, V4 on 8081, the draft sample
   # on 8082, the analytics sample on 8083) and fails the job on a failing test
   OPA: >-
-    npx --yes ui5-test-runner@5.14.1 --ci
+    npx --yes ui5-test-runner@5.14.2 --ci
     --url http://localhost:8080/test/integration/opaTests.qunit.html
     --url http://localhost:8081/test/integration/opaTests.qunit.html
     --url http://localhost:8082/test/integration/opaTests.qunit.html
@@ -86,7 +86,7 @@ jobs:
 
       - name: OPA tests through the Gateway
         run: >-
-          npx --yes ui5-test-runner@5.14.1 --ci
+          npx --yes ui5-test-runner@5.14.2 --ci
           --url http://poapp.localhost:8090/test/integration/opaTests.qunit.html
           --url http://poappv4.localhost:8090/test/integration/opaTests.qunit.html
           --url http://booksapp.localhost:8090/test/integration/opaTests.qunit.html
