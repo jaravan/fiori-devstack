@@ -12,6 +12,8 @@
   ],
   timezone: "Europe/Athens",
   schedule: ["before 6am on monday"],
+  // Opens the PRs on that schedule, without waiting for approval in the Dependency Dashboard
+  dependencyDashboardApproval: false,
   // Refreshes the apps' yarn.lock, whose ranges ("1", "2", "^4.0.0") otherwise never move
   lockFileMaintenance: {
     enabled: true,
@@ -22,7 +24,13 @@
     // The e2e workflow runs the apps' OPA tests on Compose and kind, so small updates merge
     // themselves once it passes. Minor and major updates wait for a review.
     {
-      matchUpdateTypes: ["patch", "digest", "pin", "pinDigest", "lockFileMaintenance"],
+      matchUpdateTypes: [
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest",
+        "lockFileMaintenance",
+      ],
       automerge: true,
     },
     // The images built here and the placeholders of overlays/published aren't in any registry
@@ -85,13 +93,19 @@
     {
       customType: "regex",
       managerFilePatterns: ["/^Makefile$/"],
-      matchStrings: ["KIND_NODE_IMAGE \\?= (?<depName>kindest/node):(?<currentValue>\\S+)"],
+      matchStrings: [
+        "KIND_NODE_IMAGE \\?= (?<depName>kindest/node):(?<currentValue>\\S+)",
+      ],
       datasourceTemplate: "docker",
     },
     // The OPA test runner, in CI and in the docs that show how to run it
     {
       customType: "regex",
-      managerFilePatterns: ["/^\\.github/workflows/e2e\\.yml$/", "/^README\\.md$/", "/^CONTRIBUTING\\.md$/"],
+      managerFilePatterns: [
+        "/^\\.github/workflows/e2e\\.yml$/",
+        "/^README\\.md$/",
+        "/^CONTRIBUTING\\.md$/",
+      ],
       matchStrings: ["ui5-test-runner@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
       depNameTemplate: "ui5-test-runner",
       datasourceTemplate: "npm",
@@ -100,7 +114,9 @@
     {
       customType: "regex",
       managerFilePatterns: ["/^\\.github/workflows/manifests\\.yml$/"],
-      matchStrings: ["(?<depName>ghcr\\.io/yannh/kubeconform|stackrox/kube-linter):(?<currentValue>v\\d+\\.\\d+\\.\\d+)"],
+      matchStrings: [
+        "(?<depName>ghcr\\.io/yannh/kubeconform|stackrox/kube-linter):(?<currentValue>v\\d+\\.\\d+\\.\\d+)",
+      ],
       datasourceTemplate: "docker",
     },
   ],
