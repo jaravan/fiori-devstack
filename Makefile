@@ -18,7 +18,7 @@ MOCK_ROWS ?= 20
 # reach the apps), nodeport, published (your images on GHCR), gateway or nodeport-gateway (both need
 # make k8s-gateway-controller once). k8s-up picks nodeport or nodeport-gateway itself.
 OVERLAY ?= local
-ENVOY_GATEWAY_VERSION ?= v1.9.1
+ENVOY_GATEWAY_VERSION ?= v1.9.2
 # The local kind cluster of make k8s-up. Kubernetes 1.34 still runs on cgroup v1 hosts (like
 # older WSL setups) and is supported by Envoy Gateway, so the same cluster can run the Gateway.
 KIND_CLUSTER ?= fiori
