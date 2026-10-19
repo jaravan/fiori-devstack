@@ -1,6 +1,6 @@
 {
   "name": "poapp",
-  "packageManager": "yarn@4.12.0",
+  "packageManager": "yarn@4.18.1",
   "version": "1.0.0",
   "description": "Purchase Order List Report",
   "keywords": [

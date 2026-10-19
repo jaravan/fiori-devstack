@@ -1,6 +1,6 @@
 {
   "name": "booksapp",
-  "packageManager": "yarn@4.12.0",
+  "packageManager": "yarn@4.18.1",
   "version": "1.0.0",
   "description": "Books V4 App (draft)",
   "keywords": [
