@@ -22,7 +22,9 @@ resources:
   # The V2 and V4 apps, from the same manifests
   - fiori-app
   - fiori-app-v4
-  # The draft sample: its own OData server and app, from the same manifests
+  # The draft sample: its own OData server and app, from the same manifests, and the
+  # PostgreSQL database its server keeps the data in
+  - books-db
   - books-odata-server
   - books-app
   # The analytics sample: its own OData server and app, from the same manifests

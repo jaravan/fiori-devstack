@@ -46,7 +46,7 @@ This starts the OData server with the sample purchase order service, a V2 and a 
 | Draft OData      | http://localhost:8082/odata/v4/BooksSrv/         |
 | Analytics OData  | http://localhost:8083/odata/v4/SalesSrv/         |
 
-`make stop-compose` stops it.
+`make stop-compose` stops it. The draft sample keeps its books in a PostgreSQL database, so they're still there on the next start; `make reset-books` deletes them and goes back to the sample data ([Its data](models/BooksSrv/README.md#its-data)).
 
 ### Only the server
 
@@ -131,7 +131,7 @@ This repo is a GitHub template: **Use this template** gives you a copy where you
 
 ## The OData server
 
-The backend is [odata-prova](https://github.com/jaravan/odata-prova), used as its published image `ghcr.io/jaravan/odata-prova` (its version is pinned in [.env](.env) and [k8s/base/kustomization.yaml](k8s/base/kustomization.yaml)). It supports reads and writes, the common query options and `$batch`, and actions and functions on both protocols. A model's `config.json` can say what an operation changes; in the sample apps, Approve sets an order's status to Approved ([config.json](models/PurchaseOrderSrv/config.json)). Draft-enabled services (`Common.DraftRoot`, from CAP or RAP) get the Fiori Elements create and edit flows, as in the draft sample ([models/BooksSrv](models/BooksSrv/README.md)). V4's `$apply` gives Fiori Elements its aggregates (charts, and grouped tables with totals) and its tree tables' recursive hierarchies, as in the analytics sample ([models/SalesSrv](models/SalesSrv/README.md)). Entity sets with optimistic concurrency (`Core.OptimisticConcurrency`, or V2's `ConcurrencyMode="Fixed"`) get ETags, and a change sent with a stale one is rejected with a `412` (see odata-prova's [ETags](https://github.com/jaravan/odata-prova/blob/main/docs/odata-support.md#etags)).
+The backend is [odata-prova](https://github.com/jaravan/odata-prova), used as its published image `ghcr.io/jaravan/odata-prova` (its version is pinned in [.env](.env) and [k8s/base/kustomization.yaml](k8s/base/kustomization.yaml)). It supports reads and writes, the common query options and `$batch`, and actions and functions on both protocols. A model's `config.json` can say what an operation changes; in the sample apps, Approve sets an order's status to Approved ([config.json](models/PurchaseOrderSrv/config.json)). Draft-enabled services (`Common.DraftRoot`, from CAP or RAP) get the Fiori Elements create and edit flows, as in the draft sample ([models/BooksSrv](models/BooksSrv/README.md)). The data lives in memory, unless the server is given a database to keep it in: the draft sample's server keeps it in PostgreSQL (`books-db`), and on Kubernetes runs two replicas on it. V4's `$apply` gives Fiori Elements its aggregates (charts, and grouped tables with totals) and its tree tables' recursive hierarchies, as in the analytics sample ([models/SalesSrv](models/SalesSrv/README.md)). Entity sets with optimistic concurrency (`Core.OptimisticConcurrency`, or V2's `ConcurrencyMode="Fixed"`) get ETags, and a change sent with a stale one is rejected with a `412` (see odata-prova's [ETags](https://github.com/jaravan/odata-prova/blob/main/docs/odata-support.md#etags)).
 
 Derived values aren't recalculated: deleting an item leaves its order's total as it was, since the server stores what it's sent and has no business logic. SAP's fe-mockserver behaves the same unless you write hooks for it.
 

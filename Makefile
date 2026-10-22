@@ -1,4 +1,4 @@
-.PHONY: odata-up odata-down mock-data start-odata start-poapp start-compose stop-compose k8s-images k8s-deploy k8s-gateway-controller k8s-clean k8s-up k8s-down
+.PHONY: odata-up odata-down mock-data start-odata start-poapp start-compose stop-compose reset-books k8s-images k8s-deploy k8s-gateway-controller k8s-clean k8s-up k8s-down
 
 PORT ?= 3000
 APP_PORT ?= 8080
@@ -81,6 +81,19 @@ start-compose:
 stop-compose:
 	docker compose down
 
+# Resets the draft sample to the data in models/BooksSrv/data, on Docker: deletes its database's
+# volume, and every book saved in it, for good (to keep them, back them up first:
+# models/BooksSrv/README.md). The rest of the stack keeps running. The app is restarted too, since
+# its nginx looks up books-odata-server's address only once, at start.
+reset-books:
+	docker compose rm -sf books-fiori-app books-odata-server books-db
+	@project=$$(docker compose config | sed -n 's/^name: //p'); \
+	volume=$$(docker volume ls -q --filter label=com.docker.compose.project=$$project \
+	  --filter label=com.docker.compose.volume=books-db-data); \
+	if [ -n "$$volume" ]; then docker volume rm $$volume; fi
+	@APP_BOOKS_PORT=$(APP_BOOKS_PORT) docker compose up -d --wait books-fiori-app
+	@echo "Draft sample: http://localhost:$(APP_BOOKS_PORT)/index.html, with the sample data"
+
 # overlays/local sets imagePullPolicy: Never, so the images must already be in the cluster.
 # How they get there depends on the current kubectl context.
 k8s-images:
@@ -104,6 +117,7 @@ k8s-deploy:
 	kubectl -n $(NS) rollout status deployment/po-odata-server --timeout=360s
 	kubectl -n $(NS) rollout status deployment/po-fiori-app --timeout=180s
 	kubectl -n $(NS) rollout status deployment/po-fiori-app-v4 --timeout=180s
+	kubectl -n $(NS) rollout status statefulset/books-db --timeout=180s
 	kubectl -n $(NS) rollout status deployment/books-odata-server --timeout=180s
 	kubectl -n $(NS) rollout status deployment/books-fiori-app --timeout=180s
 	kubectl -n $(NS) rollout status deployment/sales-odata-server --timeout=180s

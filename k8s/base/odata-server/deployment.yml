@@ -6,7 +6,8 @@ metadata:
     app.kubernetes.io/name: po-odata-server
     app.kubernetes.io/component: backend
 spec:
-  # Keep at 1: the data lives in the server's memory, so replicas would each have their own
+  # Keep at 1: the data lives in the server's memory, so replicas would each have their own.
+  # books-odata-server keeps it in PostgreSQL instead, so it runs more.
   replicas: 1
   selector:
     matchLabels:

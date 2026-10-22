@@ -3,7 +3,10 @@
 Fiori Elements (OData V4, `sap.fe`) List Report and Object Page for books, with **draft**: Create, Edit, Save and Discard
 work as on a CAP or RAP backend. It's backed by its own [odata-prova](https://github.com/jaravan/odata-prova) at
 `/odata/v4/BooksSrv/`, serving the draft-enabled CAP service in [models/BooksSrv](../../models/BooksSrv/README.md). That's
-separate from the server of the purchase order apps, so it keeps working whichever `MODEL` they serve.
+separate from the server of the purchase order apps, so it keeps working whichever `MODEL` they serve. In Docker Compose
+and Kubernetes, that server keeps its data in PostgreSQL (`books-db`), so saved books survive a restart, and on
+Kubernetes two replicas share it. `make reset-books` deletes what was saved and goes back to the sample data; see
+[Its data](../../models/BooksSrv/README.md#its-data), also for backups and why edits to the CSV files need a reset.
 
 ## Run
 

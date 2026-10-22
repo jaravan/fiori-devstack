@@ -1,0 +1,25 @@
+# The draft sample's database: PostgreSQL, where books-odata-server keeps its data, so its
+# replicas share it and saved books survive a restart. One pod, with its data on a
+# PersistentVolumeClaim from the cluster's default StorageClass (kind, minikube and Docker
+# Desktop have one). make k8s-clean deletes the namespace, and the claim with it.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - statefulset.yml
+  - service.yml
+
+# The PostgreSQL version; keep it the same as books-db's image in docker-compose.yml. A major
+# version upgrade can't read the old volume: make k8s-clean, then deploy again.
+images:
+  - name: postgres
+    newTag: 18.6-alpine
+
+# The user and password of the database and of books-odata-server. They only guard mock data.
+secretGenerator:
+  - name: books-db
+    literals:
+      - username=books
+      - password=books
+    options:
+      disableNameSuffixHash: true

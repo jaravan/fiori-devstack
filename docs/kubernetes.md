@@ -20,7 +20,8 @@ k8s/
     odata-server/      # a Deployment and a Service for the OData server of MODEL (po-odata-server)
     fiori-app/         # a Deployment and a Service for the V2 app (po-fiori-app)
     fiori-app-v4/      # the same for the V4 app (po-fiori-app-v4): fiori-app with its own names and image
-    books-odata-server/  # the draft sample's OData server: odata-server with its own names and model image
+    books-db/          # the draft sample's PostgreSQL: a StatefulSet with a 1Gi claim, its Service and Secret
+    books-odata-server/  # the draft sample's OData server: odata-server with its own names and model image, 2 replicas on books-db
     books-app/         # the draft sample's app (books-fiori-app): fiori-app with its own names and image
     sales-odata-server/  # the analytics sample's OData server: odata-server with its own names and model image
     sales-app/         # the analytics sample's app (sales-fiori-app): fiori-app with its own names and image
