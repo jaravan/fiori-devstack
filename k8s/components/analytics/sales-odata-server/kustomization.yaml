@@ -1,11 +1,9 @@
-# The analytics sample's OData server: odata-server with its own names, labels and model image
-# (sales-odata-model, built from models/SalesSrv), so it serves the CAP service with aggregation
-# and a hierarchy whichever MODEL po-odata-server serves
+# The analytics sample's OData server: odata-server on models/SalesSrv, whatever MODEL is
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
-  - ../odata-server
+  - ../../../base/odata-server
 
 labels:
   - pairs:

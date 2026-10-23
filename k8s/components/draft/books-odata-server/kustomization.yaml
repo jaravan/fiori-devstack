@@ -1,12 +1,10 @@
-# The draft sample's OData server: odata-server with its own names, labels and model image
-# (books-odata-model, built from models/BooksSrv), so it serves the draft-enabled CAP service
-# whichever MODEL po-odata-server serves. Unlike the others, it keeps its data in PostgreSQL
-# (books-db), with two replicas.
+# The draft sample's OData server: odata-server on models/BooksSrv, whatever MODEL is.
+# Keeps its data in books-db, with two replicas.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
-  - ../odata-server
+  - ../../../base/odata-server
 
 labels:
   - pairs:
@@ -29,8 +27,8 @@ patches:
       - op: replace
         path: /spec/template/spec/containers/0/name
         value: books-odata-server
-      # The data is kept in books-db (PostgreSQL), not only in memory: the replicas catch up
-      # with each other's writes before every request, so drafts work whichever one answers
+      # The replicas catch up on each other's writes before every request, so a draft works
+      # whichever one answers
       - op: replace
         path: /spec/replicas
         value: 2

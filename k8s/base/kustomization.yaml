@@ -1,5 +1,4 @@
-# Everything the stack needs, independent of where the images come from. Deploy an overlay,
-# not this folder: overlays/local (images built locally) or overlays/nodeport (plus NodePorts).
+# The whole stack, whatever the images' source. Deploy an overlay, not this folder.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
@@ -10,7 +9,7 @@ labels:
       app.kubernetes.io/part-of: fiori-devstack
     includeTemplates: true
 
-# The OData server's version; keep it the same as ODATA_PROVA_VERSION in .env (CI checks it)
+# Keep in sync with ODATA_PROVA_VERSION in .env. CI checks it.
 images:
   - name: ghcr.io/jaravan/odata-prova
     newTag: 0.18.0
@@ -22,11 +21,8 @@ resources:
   # The V2 and V4 apps, from the same manifests
   - fiori-app
   - fiori-app-v4
-  # The draft sample: its own OData server and app, from the same manifests, and the
-  # PostgreSQL database its server keeps the data in
-  - books-db
-  - books-odata-server
-  - books-app
-  # The analytics sample: its own OData server and app, from the same manifests
-  - sales-odata-server
-  - sales-app
+
+# The samples. Keep in sync with COMPOSE_PROFILES in .env. CI checks it.
+components:
+  - ../components/draft
+  - ../components/analytics

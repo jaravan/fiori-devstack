@@ -1,44 +1,37 @@
 services:
   po-odata-server:
-    # odata-prova (https://github.com/jaravan/odata-prova), pulled from GHCR. The version is
-    # in .env, which Compose reads by itself.
+    # odata-prova, pulled from GHCR, at the version in .env
     image: ghcr.io/jaravan/odata-prova:${ODATA_PROVA_VERSION:?set in .env}
-    # The service name is the DNS name nginx proxies /odata/ to. nginx.conf names port 3000 explicitly,
-    # which is what the container already listens on. One container serves both flavours of the same model:
-    #   /odata/v2/PurchaseOrderSrv/  (what the Fiori Elements V2 frontend talks to)
-    #   /odata/v4/PurchaseOrderSrv/
-    # The image has no model: ./models is mounted read-only and MODEL (default in .env) picks
-    # the folder to serve (`MODEL=YourSrv docker compose up`). The folder name is also the service name.
+    # One container serves MODEL as /odata/v2/<MODEL>/ and /odata/v4/<MODEL>/. The image has no
+    # model: ./models is mounted, and MODEL picks the folder.
     volumes:
       - ./models:/models:ro
     environment:
       MODEL_DIR: /models/${MODEL:?set in .env}
-      # Rows generated for each entity set without a data file; 0 leaves it empty
+      # Generated rows per entity set without a data file (0: none)
       MOCK_ROWS: ${MOCK_ROWS:-20}
     ports:
-      # Host port from the Makefile's PORT (make odata-up PORT=4000), 3000 by default
+      # make odata-up PORT=4000 changes it
       - "${PORT:-3000}:3000"
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/healthz"]
       interval: 10s
       timeout: 3s
       retries: 5
-      # /healthz answers once the model is loaded; give large models time to parse.
-      # A passing check still marks it healthy immediately.
+      # /healthz answers once the model is loaded. Large models take a while to parse.
       start_period: 120s
       start_interval: 2s
     restart: unless-stopped
   books-odata-server:
-    # The draft sample's own odata-prova: the same image, serving the draft-enabled CAP service in
-    # models/BooksSrv for books-fiori-app, whichever MODEL po-odata-server serves. No host port:
-    # reach it through the app, e.g. http://localhost:8082/odata/v4/BooksSrv/
+    profiles: [draft]
+    # The draft sample's server, on models/BooksSrv whatever MODEL is.
+    # No host port: reach it through its app.
     image: ghcr.io/jaravan/odata-prova:${ODATA_PROVA_VERSION:?set in .env}
     volumes:
       - ./models:/models:ro
     environment:
       MODEL_DIR: /models/BooksSrv
-      # The data is kept in books-db, so saved books survive a restart (make reset-books drops the
-      # volume, and the server seeds it again from models/BooksSrv/data)
+      # Saved books survive a restart. make reset-books starts over from models/BooksSrv/data.
       PERSIST: postgres://books-db:5432/books
       PGUSER: books
       PGPASSWORD: books
@@ -54,9 +47,9 @@ services:
       start_interval: 2s
     restart: unless-stopped
   books-db:
-    # The draft sample's database: PostgreSQL, where books-odata-server keeps its data. No host
-    # port, and the password only guards mock data. A major version upgrade can't read the old
-    # volume: docker compose down -v, then start again.
+    profiles: [draft]
+    # The draft sample's database. No host port; the password only guards mock data.
+    # A major upgrade can't read the old volume: docker compose down -v first.
     image: postgres:18.6-alpine
     environment:
       POSTGRES_USER: books
@@ -73,10 +66,9 @@ services:
       start_interval: 1s
     restart: unless-stopped
   sales-odata-server:
-    # The analytics sample's own odata-prova: the same image, serving the CAP service in
-    # models/SalesSrv (aggregation and a hierarchy) for sales-fiori-app, whichever MODEL
-    # po-odata-server serves. No host port: reach it through the app, e.g.
-    # http://localhost:8083/odata/v4/SalesSrv/
+    profiles: [analytics]
+    # The analytics sample's server, on models/SalesSrv whatever MODEL is.
+    # No host port: reach it through its app.
     image: ghcr.io/jaravan/odata-prova:${ODATA_PROVA_VERSION:?set in .env}
     volumes:
       - ./models:/models:ro
@@ -93,7 +85,7 @@ services:
   po-fiori-app:
     build: ./frontend/poapp
     image: po-fiori-app:1.0.0
-    # nginx serves the built app and proxies /odata/ to po-odata-server:3000, /resources/ to the UI5 CDN
+    # nginx serves the app, and proxies /odata/ to po-odata-server and /resources/ to the UI5 CDN
     ports:
       - "${APP_PORT:-8080}:8080"
     depends_on:
@@ -105,13 +97,13 @@ services:
       timeout: 3s
       retries: 5
       start_period: 5s
-      # Check every second while starting, so --wait returns as soon as nginx is up
+      # Check every second while starting, so --wait returns quickly
       start_interval: 1s
     restart: unless-stopped
   po-fiori-app-v4:
     build: ./frontend/poappv4
     image: po-fiori-app-v4:1.0.0
-    # Same setup as po-fiori-app, but the app talks to /odata/v4/PurchaseOrderSrv/
+    # The same, for the V4 app
     ports:
       - "${APP_V4_PORT:-8081}:8080"
     depends_on:
@@ -123,13 +115,14 @@ services:
       timeout: 3s
       retries: 5
       start_period: 5s
-      # Check every second while starting, so --wait returns as soon as nginx is up
+      # Check every second while starting, so --wait returns quickly
       start_interval: 1s
     restart: unless-stopped
   books-fiori-app:
+    profiles: [draft]
     build: ./frontend/booksapp
     image: books-fiori-app:1.0.0
-    # The draft sample (Fiori Elements V4): its nginx proxies /odata/ to books-odata-server:3000
+    # The draft sample: its nginx proxies /odata/ to books-odata-server
     ports:
       - "${APP_BOOKS_PORT:-8082}:8080"
     depends_on:
@@ -141,13 +134,14 @@ services:
       timeout: 3s
       retries: 5
       start_period: 5s
-      # Check every second while starting, so --wait returns as soon as nginx is up
+      # Check every second while starting, so --wait returns quickly
       start_interval: 1s
     restart: unless-stopped
   sales-fiori-app:
+    profiles: [analytics]
     build: ./frontend/salesapp
     image: sales-fiori-app:1.0.0
-    # The analytics sample (Fiori Elements V4): its nginx proxies /odata/ to sales-odata-server:3000
+    # The analytics sample: its nginx proxies /odata/ to sales-odata-server
     ports:
       - "${APP_SALES_PORT:-8083}:8080"
     depends_on:
@@ -159,7 +153,7 @@ services:
       timeout: 3s
       retries: 5
       start_period: 5s
-      # Check every second while starting, so --wait returns as soon as nginx is up
+      # Check every second while starting, so --wait returns quickly
       start_interval: 1s
     restart: unless-stopped
 

@@ -1,9 +1,7 @@
 name: e2e
 
-# Runs the apps' OPA tests against the stack as developers start it: once on Docker
-# Compose (make start-compose) and once on Kubernetes (make k8s-deploy on kind). The draft
-# sample's journey goes through Create, Edit, Save and Discard; the analytics sample's through
-# the chart, the grouped table and the tree table.
+# Runs the apps' OPA tests (make opa) on the stack as developers start it: on Compose, and on
+# kind through the NodePorts and through the Gateway.
 on:
   push:
     branches: [main]
@@ -18,16 +16,6 @@ on:
 permissions:
   contents: read
 
-env:
-  # Opens the test pages the app containers serve (V2 on 8080, V4 on 8081, the draft sample
-  # on 8082, the analytics sample on 8083) and fails the job on a failing test
-  OPA: >-
-    npx --yes ui5-test-runner@5.14.2 --ci
-    --url http://localhost:8080/test/integration/opaTests.qunit.html
-    --url http://localhost:8081/test/integration/opaTests.qunit.html
-    --url http://localhost:8082/test/integration/opaTests.qunit.html
-    --url http://localhost:8083/test/integration/opaTests.qunit.html
-
 jobs:
   compose:
     runs-on: ubuntu-latest
@@ -41,7 +29,7 @@ jobs:
 
       - run: make start-compose
 
-      - run: $OPA
+      - run: make opa
 
       - if: failure()
         run: docker compose logs
@@ -62,17 +50,15 @@ jobs:
       - uses: helm/kind-action@1544676c07bb3570fcb70166beaa07c4528fd4aa # v1.15.1
         with:
           version: v0.33.0
-          # The version make k8s-up uses (KIND_NODE_IMAGE in the Makefile), so CI tests what users
-          # get; within Envoy Gateway v1.9's 1.33 to 1.36 (kind v0.33 defaults to 1.37)
+          # Same as KIND_NODE_IMAGE in the Makefile. Not kind's default (1.37): Envoy Gateway v1.9
+          # supports 1.33 to 1.36.
           node_image: kindest/node:v1.36.4
           cluster_name: fiori
           config: k8s/kind-config.yml
 
       - run: make k8s-gateway-controller
 
-      # Builds the images, loads them into kind, applies the nodeport-gateway overlay and waits
-      # for the rollouts. Its NodePorts are the ones k8s/kind-config.yml maps to
-      # 8080/8081/8082/8083 (the apps) and 8090 (the Gateway).
+      # k8s/kind-config.yml maps the overlay's NodePorts to 8080-8083 and 8090
       - run: make k8s-deploy OVERLAY=nodeport-gateway
 
       - name: Wait for the Gateway
@@ -82,15 +68,10 @@ jobs:
             -l gateway.envoyproxy.io/owning-gateway-name=fiori --for=condition=Available --timeout=3m
 
       - name: OPA tests through the NodePorts
-        run: $OPA
+        run: make opa
 
       - name: OPA tests through the Gateway
-        run: >-
-          npx --yes ui5-test-runner@5.14.2 --ci
-          --url http://poapp.localhost:8090/test/integration/opaTests.qunit.html
-          --url http://poappv4.localhost:8090/test/integration/opaTests.qunit.html
-          --url http://booksapp.localhost:8090/test/integration/opaTests.qunit.html
-          --url http://salesapp.localhost:8090/test/integration/opaTests.qunit.html
+        run: make opa GATEWAY=1
 
       - if: failure()
         run: |

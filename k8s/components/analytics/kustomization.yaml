@@ -1,0 +1,7 @@
+# The analytics sample: its app and OData server. Added by k8s/base.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - sales-odata-server
+  - sales-app

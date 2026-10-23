@@ -1,0 +1,23 @@
+# The draft sample's PostgreSQL. Its data is on a claim from the default StorageClass, so saved
+# books survive a restart. make k8s-clean deletes it.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - statefulset.yml
+  - service.yml
+
+# Keep in sync with docker-compose.yml. A major upgrade can't read the old volume:
+# make k8s-clean first.
+images:
+  - name: postgres
+    newTag: 18.6-alpine
+
+# They only guard mock data
+secretGenerator:
+  - name: books-db
+    literals:
+      - username=books
+      - password=books
+    options:
+      disableNameSuffixHash: true

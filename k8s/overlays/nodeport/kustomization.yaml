@@ -1,6 +1,5 @@
-# overlays/local, with each Service on a fixed NodePort so no port-forward is needed.
-# The kind cluster (make k8s-up, and CI) maps 30081/30082/30083/30085 to host ports
-# 8080/8081/8082/8083 (k8s/kind-config.yml).
+# overlays/local, with each Service on a fixed NodePort. k8s/kind-config.yml maps them to localhost.
+# A sample's patches match nothing when it's off.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 

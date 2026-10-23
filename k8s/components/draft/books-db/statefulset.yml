@@ -18,8 +18,7 @@ spec:
         app.kubernetes.io/component: database
     spec:
       automountServiceAccountToken: false
-      # The postgres user of the Alpine image (70). The entrypoint then initializes the data
-      # directory as that user, without switching users itself.
+      # The image's postgres user, so the entrypoint doesn't need to switch users
       securityContext:
         runAsNonRoot: true
         runAsUser: 70
@@ -51,8 +50,7 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
-          # PostgreSQL writes its data to the claim, and its socket and temporary files to
-          # emptyDirs
+          # Data on the claim; socket and temporary files on emptyDirs
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql

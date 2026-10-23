@@ -1,0 +1,8 @@
+# The draft sample: its app, OData server and database. Added by k8s/base.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - books-db
+  - books-odata-server
+  - books-app

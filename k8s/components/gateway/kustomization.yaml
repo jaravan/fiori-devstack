@@ -1,14 +1,7 @@
-# One Gateway API entry point, routed by hostname, added to an overlay with `components:`:
-#   poapp.localhost    -> the V2 app      (/odata -> the OData server)
-#   poappv4.localhost  -> the V4 app      (/odata -> the OData server)
-#   booksapp.localhost -> the draft sample (/odata -> its own OData server, books-odata-server)
-#   salesapp.localhost -> the analytics sample (/odata -> its own OData server, sales-odata-server)
-#   odata.localhost    -> the OData server
-# Needs a Gateway API controller in the cluster (make k8s-gateway-controller installs Envoy
-# Gateway). gatewayclass.yml is the only controller-specific file.
-#
-# No namespace: here: Kustomize would put the cluster-scoped GatewayClass into it too.
-# gateway.yml and httproutes.yml name the fiori namespace themselves.
+# One Gateway API entry point, routed by hostname (docs/kubernetes.md#gateway).
+# Needs a Gateway API controller: make k8s-gateway-controller.
+# No namespace: here, or Kustomize would put the cluster-scoped GatewayClass in it. The other
+# files name the namespace themselves.
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 
@@ -20,3 +13,6 @@ resources:
   - gatewayclass.yml
   - gateway.yml
   - httproutes.yml
+  # Remove a sample's route when you remove the sample
+  - httproute-draft.yml
+  - httproute-analytics.yml

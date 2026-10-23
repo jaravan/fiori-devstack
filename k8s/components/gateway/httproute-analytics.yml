@@ -1,0 +1,23 @@
+# The analytics sample's route (k8s/components/analytics)
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: salesapp
+  namespace: fiori
+spec:
+  parentRefs:
+    - name: fiori
+  hostnames:
+    - salesapp.localhost
+  rules:
+    # The analytics sample has its own OData server
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /odata
+      backendRefs:
+        - name: sales-odata-server
+          port: 3000
+    - backendRefs:
+        - name: sales-fiori-app
+          port: 8080

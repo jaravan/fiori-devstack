@@ -1,28 +1,27 @@
-// Renovate (https://docs.renovatebot.com/) keeps the pinned versions of this repo up to date.
-// Install the Renovate GitHub App on the repository to turn it on; in a copy made from the
-// template, nothing happens until you do.
+// Renovate (https://docs.renovatebot.com/) keeps the pinned versions up to date.
+// It runs once the Renovate GitHub App is installed on the repository.
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: [
     "config:recommended",
-    // Matches the Conventional Commits of CONTRIBUTING.md, e.g. chore(deps): ...
+    // Conventional Commits, as in CONTRIBUTING.md
     ":semanticCommits",
     // Pins the GitHub Actions to commit SHAs, with the version in a comment
     "helpers:pinGitHubActionDigests",
   ],
   timezone: "Europe/Athens",
   schedule: ["before 6am on monday"],
-  // Opens the PRs on that schedule, without waiting for approval in the Dependency Dashboard
+  // Open PRs without waiting for approval in the Dependency Dashboard
   dependencyDashboardApproval: false,
-  // Refreshes the apps' yarn.lock, whose ranges ("1", "2", "^4.0.0") otherwise never move
+  // Refresh the apps' yarn.lock: its ranges ("1", "^4.0.0") otherwise never move
   lockFileMaintenance: {
     enabled: true,
     schedule: ["before 6am on monday"],
   },
 
   packageRules: [
-    // The e2e workflow runs the apps' OPA tests on Compose and kind, so small updates merge
-    // themselves once it passes. Minor and major updates wait for a review.
+    // Small updates merge themselves once the e2e workflow passes. Minor and major ones wait
+    // for a review.
     {
       matchUpdateTypes: [
         "patch",
@@ -33,7 +32,7 @@
       ],
       automerge: true,
     },
-    // The images built here and the placeholders of overlays/published aren't in any registry
+    // Built here, or placeholders in overlays/published: in no registry
     {
       matchPackageNames: [
         "po-odata-model",
@@ -53,13 +52,13 @@
       matchPackageNames: ["@sap/**", "@sap-ux/**", "@ui5/**"],
       groupName: "UI5 tooling",
     },
-    // The kind node image must stay within the Kubernetes versions Envoy Gateway supports
-    // (1.33 to 1.36 for v1.9). Raise the limit together with ENVOY_GATEWAY_VERSION.
+    // Envoy Gateway v1.9 supports Kubernetes 1.33 to 1.36. Raise the limit together with
+    // ENVOY_GATEWAY_VERSION.
     {
       matchPackageNames: ["kindest/node"],
       allowedVersions: "<1.37.0",
     },
-    // Each Envoy Gateway minor supports its own Kubernetes range (see the rule above): review it
+    // Each Envoy Gateway minor supports its own Kubernetes range (see above), so review it
     {
       matchPackageNames: ["envoyproxy/gateway"],
       matchUpdateTypes: ["minor", "major"],
@@ -67,13 +66,10 @@
     },
   ],
 
-  // Versions in files no built-in manager reads. Docker base images (Dockerfile ARGs), GitHub
-  // Actions with kind-action's inputs, the apps' package.json and k8s/base/kustomization.yaml
-  // are found without these. The UI5 version (nginx.conf, manifest.json and the
-  // @sap/ux-specification dist-tag) is left to a person: an upgrade can change the apps.
+  // Versions that no built-in manager finds. The UI5 version (nginx.conf, manifest.json,
+  // @sap/ux-specification) is left out on purpose: an upgrade can change the apps.
   customManagers: [
-    // The OData server in .env. k8s/base/kustomization.yaml pins the same image, so both land in
-    // the same PR, and the manifests workflow checks that they match.
+    // The OData server in .env. Lands in one PR with k8s/base/kustomization.yaml.
     {
       customType: "regex",
       managerFilePatterns: ["/^\\.env$/"],
@@ -88,8 +84,7 @@
       depNameTemplate: "envoyproxy/gateway",
       datasourceTemplate: "github-releases",
     },
-    // The kind node image of make k8s-up. In CI, the github-actions manager reads kind-action's
-    // node_image and version itself, and updates both in the same PR as this one.
+    // The kind node image of make k8s-up. The one in e2e.yml is found without this.
     {
       customType: "regex",
       managerFilePatterns: ["/^Makefile$/"],
@@ -98,19 +93,15 @@
       ],
       datasourceTemplate: "docker",
     },
-    // The OPA test runner, in CI and in the docs that show how to run it
+    // The OPA test runner of make opa, which CI runs too
     {
       customType: "regex",
-      managerFilePatterns: [
-        "/^\\.github/workflows/e2e\\.yml$/",
-        "/^README\\.md$/",
-        "/^CONTRIBUTING\\.md$/",
-      ],
-      matchStrings: ["ui5-test-runner@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      managerFilePatterns: ["/^Makefile$/"],
+      matchStrings: ["UI5_TEST_RUNNER_VERSION \\?= (?<currentValue>\\d+\\.\\d+\\.\\d+)"],
       depNameTemplate: "ui5-test-runner",
       datasourceTemplate: "npm",
     },
-    // The linters of the manifests workflow, run with docker run
+    // The linters of the manifests workflow
     {
       customType: "regex",
       managerFilePatterns: ["/^\\.github/workflows/manifests\\.yml$/"],

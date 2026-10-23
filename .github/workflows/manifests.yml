@@ -1,7 +1,6 @@
 name: manifests
 
-# Schema check (kubeconform) and best-practice lint (kube-linter) for what each k8s/ overlay
-# renders to
+# Checks what each k8s/ overlay renders to: schemas (kubeconform) and best practices (kube-linter)
 on:
   push:
     branches: [main]
@@ -31,8 +30,7 @@ jobs:
             kubectl kustomize "$overlay" > "rendered/$(basename "$overlay").yml"
           done
 
-      # Compose and the Makefile take the server's version from .env, Kustomize from
-      # k8s/base/kustomization.yaml: every overlay must render the one in .env
+      # .env and k8s/base/kustomization.yaml both pin the server's version
       - name: OData server version matches .env
         run: |
           . ./.env
@@ -41,7 +39,15 @@ jobs:
             grep -q "image: $image\$" "$f" || { echo "$f doesn't use $image: update k8s/base/kustomization.yaml"; exit 1; }
           done
 
-      # Gateway API resources are CRDs, so their schemas come from the community CRD catalog
+      # .env and k8s/base/kustomization.yaml both list the samples that are on
+      - name: Samples match .env
+        run: |
+          . ./.env
+          env=$(echo "$COMPOSE_PROFILES" | tr ',' '\n' | sed '/^$/d' | sort | xargs)
+          k8s=$(sed -n 's#^  - \.\./components/##p' k8s/base/kustomization.yaml | sort | xargs)
+          [ "$env" = "$k8s" ] || { echo "COMPOSE_PROFILES in .env has '$env', k8s/base/kustomization.yaml '$k8s'"; exit 1; }
+
+      # The Gateway API's schemas come from the community CRD catalog
       - name: kubeconform
         run: >-
           docker run --rm -v "$PWD/rendered:/rendered" ghcr.io/yannh/kubeconform:v0.8.0

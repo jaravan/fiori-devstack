@@ -1,19 +1,19 @@
-# The draft sample's app: fiori-app with its own names, labels and image (books-fiori-app).
-# Its nginx proxies /odata/ to books-odata-server.
+# The analytics sample's app: fiori-app with its own names, labels and image (sales-fiori-app).
+# Its nginx proxies /odata/ to sales-odata-server.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
-  - ../fiori-app
+  - ../../../base/fiori-app
 
 labels:
   - pairs:
-      app.kubernetes.io/name: books-fiori-app
+      app.kubernetes.io/name: sales-fiori-app
     includeSelectors: true
 
 images:
   - name: po-fiori-app
-    newName: books-fiori-app
+    newName: sales-fiori-app
 
 patches:
   - target:
@@ -23,10 +23,10 @@ patches:
     patch: |-
       - op: replace
         path: /metadata/name
-        value: books-fiori-app
+        value: sales-fiori-app
       - op: replace
         path: /spec/template/spec/containers/0/name
-        value: books-fiori-app
+        value: sales-fiori-app
   - target:
       kind: Service
     options:
@@ -34,4 +34,4 @@ patches:
     patch: |-
       - op: replace
         path: /metadata/name
-        value: books-fiori-app
+        value: sales-fiori-app
