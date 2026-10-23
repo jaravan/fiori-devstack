@@ -32,6 +32,28 @@ patches:
       - op: replace
         path: /spec/replicas
         value: 2
+      # The server exits if the database isn't up yet: wait for it, as depends_on does on Compose
+      - op: add
+        path: /spec/template/spec/initContainers/-
+        value:
+          name: wait-for-db
+          # The tag is set in the draft component
+          image: postgres
+          command: ["sh", "-c", "until pg_isready -h books-db -p 5432 -d books; do sleep 1; done"]
+          securityContext:
+            runAsUser: 70
+            runAsGroup: 70
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
       - op: add
         path: /spec/template/spec/containers/0/env/-
         value:
