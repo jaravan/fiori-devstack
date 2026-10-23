@@ -1,5 +1,4 @@
-# Binds the Gateway to Envoy Gateway. For another Gateway API implementation (NGINX Gateway
-# Fabric, Istio, Cilium, Traefik, ...) change controllerName; the rest stays as it is.
+# Binds the Gateway to Envoy Gateway. For another implementation, change only controllerName.
 apiVersion: gateway.networking.k8s.io/v1
 kind: GatewayClass
 metadata:

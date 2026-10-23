@@ -1,10 +1,6 @@
-# The local kind cluster, created by make k8s-up (and by CI). The NodePorts of
-# overlays/nodeport and overlays/nodeport-gateway are mapped to the host, so the apps are on
-# localhost:8080 (V2), localhost:8081 (V4), localhost:8082 (the draft sample) and localhost:8083
-# (the analytics sample), and the Gateway on 8090, without kubectl port-forward, which drops
-# connections under UI5's parallel requests.
-# Port mappings are fixed when the cluster is created: after a change here, make k8s-down and
-# make k8s-up again.
+# The kind cluster of make k8s-up and CI. Maps the NodePorts to localhost, since kubectl
+# port-forward drops connections under UI5's parallel requests.
+# kind reads this only at creation: after a change, make k8s-down and make k8s-up.
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:

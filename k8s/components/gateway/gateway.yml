@@ -1,5 +1,4 @@
-# One HTTP entry point for the whole stack. Envoy Gateway runs the proxy for it in
-# envoy-gateway-system, behind a LoadBalancer Service.
+# Envoy Gateway runs its proxy in envoy-gateway-system, behind a LoadBalancer Service
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:

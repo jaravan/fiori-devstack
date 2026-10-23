@@ -1,5 +1,4 @@
-# overlays/local behind one Gateway API entry point (see components/gateway):
-# poapp.localhost, poappv4.localhost, booksapp.localhost, salesapp.localhost and odata.localhost.
+# overlays/local behind the Gateway (components/gateway)
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 

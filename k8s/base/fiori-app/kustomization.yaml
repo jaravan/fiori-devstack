@@ -1,5 +1,4 @@
-# A Fiori app: nginx serving the built app and proxying /odata/ to the OData server. As is,
-# it's the V2 app (po-fiori-app); fiori-app-v4 reuses it for the V4 app.
+# A Fiori app: nginx serving it and proxying /odata/. As is, the V2 app; the others reuse it.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
