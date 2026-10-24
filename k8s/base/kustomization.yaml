@@ -12,7 +12,7 @@ labels:
 # Keep in sync with ODATA_PROVA_VERSION in .env. CI checks it.
 images:
   - name: ghcr.io/jaravan/odata-prova
-    newTag: 0.18.0
+    newTag: 0.19.0
 
 resources:
   - namespace.yml
@@ -24,5 +24,5 @@ resources:
 
 # The samples. Keep in sync with COMPOSE_PROFILES in .env. CI checks it.
 components:
-  - ../components/draft
   - ../components/analytics
+  - ../components/draft

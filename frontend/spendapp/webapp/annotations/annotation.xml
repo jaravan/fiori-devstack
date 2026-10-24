@@ -1,0 +1,131 @@
+<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0">
+  <edmx:Reference Uri="https://sap.github.io/odata-vocabularies/vocabularies/Common.xml">
+    <edmx:Include Namespace="com.sap.vocabularies.Common.v1" Alias="Common"/>
+  </edmx:Reference>
+  <edmx:Reference Uri="https://sap.github.io/odata-vocabularies/vocabularies/UI.xml">
+    <edmx:Include Namespace="com.sap.vocabularies.UI.v1" Alias="UI"/>
+  </edmx:Reference>
+  <edmx:Reference Uri="https://oasis-tcs.github.io/odata-vocabularies/vocabularies/Org.OData.Measures.V1.xml">
+    <edmx:Include Namespace="Org.OData.Measures.V1" Alias="Measures"/>
+  </edmx:Reference>
+  <edmx:Reference Uri="/odata/v4/PurchaseOrderSrv/$metadata">
+    <edmx:Include Namespace="com.example.po"/>
+  </edmx:Reference>
+  <edmx:DataServices>
+    <Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="local">
+      <Annotations Target="com.example.po.PurchaseOrder/PurchaseOrderId"><Annotation Term="Common.Label" String="Purchase Order"/></Annotations>
+      <Annotations Target="com.example.po.PurchaseOrder/Supplier"><Annotation Term="Common.Label" String="Supplier"/></Annotations>
+      <Annotations Target="com.example.po.PurchaseOrder/CompanyCode"><Annotation Term="Common.Label" String="Company Code"/></Annotations>
+      <Annotations Target="com.example.po.PurchaseOrder/OrderDate"><Annotation Term="Common.Label" String="Order Date"/></Annotations>
+      <Annotations Target="com.example.po.PurchaseOrder/Status"><Annotation Term="Common.Label" String="Status"/></Annotations>
+      <Annotations Target="com.example.po.PurchaseOrder/Currency">
+        <Annotation Term="Common.Label" String="Currency"/>
+        <Annotation Term="Common.IsCurrency" Bool="true"/>
+      </Annotations>
+      <Annotations Target="com.example.po.PurchaseOrder/TotalAmount">
+        <Annotation Term="Common.Label" String="Order Value"/>
+        <Annotation Term="Measures.ISOCurrency" Path="Currency"/>
+      </Annotations>
+      <Annotations Target="com.example.po.PurchaseOrder">
+        <Annotation Term="UI.HeaderInfo">
+          <Record Type="UI.HeaderInfoType">
+            <PropertyValue Property="TypeName" String="Purchase Order"/>
+            <PropertyValue Property="TypeNamePlural" String="Purchase Orders"/>
+          </Record>
+        </Annotation>
+        <Annotation Term="UI.SelectionFields">
+          <Collection>
+            <PropertyPath>CompanyCode</PropertyPath>
+            <PropertyPath>Status</PropertyPath>
+            <PropertyPath>Supplier</PropertyPath>
+          </Collection>
+        </Annotation>
+        <Annotation Term="UI.LineItem">
+          <Collection>
+            <Record Type="UI.DataField"><PropertyValue Property="Value" Path="PurchaseOrderId"/></Record>
+            <Record Type="UI.DataField"><PropertyValue Property="Value" Path="Supplier"/></Record>
+            <Record Type="UI.DataField"><PropertyValue Property="Value" Path="CompanyCode"/></Record>
+            <Record Type="UI.DataField"><PropertyValue Property="Value" Path="OrderDate"/></Record>
+            <Record Type="UI.DataField"><PropertyValue Property="Value" Path="Status"/></Record>
+            <Record Type="UI.DataField"><PropertyValue Property="Value" Path="TotalAmount"/></Record>
+          </Collection>
+        </Annotation>
+        <!-- The table: grouped by company code, with the order value's totals -->
+        <Annotation Term="UI.PresentationVariant">
+          <Record Type="UI.PresentationVariantType">
+            <PropertyValue Property="Visualizations">
+              <Collection><AnnotationPath>@UI.LineItem</AnnotationPath></Collection>
+            </PropertyValue>
+            <PropertyValue Property="GroupBy">
+              <Collection><PropertyPath>CompanyCode</PropertyPath></Collection>
+            </PropertyValue>
+            <PropertyValue Property="Total">
+              <Collection><PropertyPath>TotalAmount</PropertyPath></Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+        <!-- The chart above the table: the order value by status. Approving an order in the V2 or
+             V4 app moves its value from Open to Approved. A chart takes one currency only: the
+             orders are all in EUR. -->
+        <Annotation Term="UI.PresentationVariant" Qualifier="Chart">
+          <Record Type="UI.PresentationVariantType">
+            <PropertyValue Property="Visualizations">
+              <Collection><AnnotationPath>@UI.Chart</AnnotationPath></Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+        <Annotation Term="UI.Chart">
+          <Record Type="UI.ChartDefinitionType">
+            <PropertyValue Property="Title" String="Order Value by Status"/>
+            <PropertyValue Property="ChartType" EnumMember="UI.ChartType/Column"/>
+            <PropertyValue Property="Dimensions">
+              <Collection><PropertyPath>Status</PropertyPath></Collection>
+            </PropertyValue>
+            <PropertyValue Property="DimensionAttributes">
+              <Collection>
+                <Record Type="UI.ChartDimensionAttributeType">
+                  <PropertyValue Property="Dimension" PropertyPath="Status"/>
+                  <PropertyValue Property="Role" EnumMember="UI.ChartDimensionRoleType/Category"/>
+                </Record>
+              </Collection>
+            </PropertyValue>
+            <PropertyValue Property="Measures">
+              <Collection><PropertyPath>TotalAmount</PropertyPath></Collection>
+            </PropertyValue>
+            <PropertyValue Property="MeasureAttributes">
+              <Collection>
+                <Record Type="UI.ChartMeasureAttributeType">
+                  <PropertyValue Property="Measure" PropertyPath="TotalAmount"/>
+                  <PropertyValue Property="Role" EnumMember="UI.ChartMeasureRoleType/Axis1"/>
+                </Record>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+      </Annotations>
+      <!-- Orders are created and deleted in the purchase order apps: the analytics only reads them -->
+      <Annotations Target="com.example.po.PurchaseOrderSrv_Entities/PurchaseOrderSet">
+        <Annotation Term="UI.CreateHidden" Bool="true"/>
+        <Annotation Term="UI.DeleteHidden" Bool="true"/>
+      </Annotations>
+      <!-- The tree table of the material groups (index.html#MaterialGroupSet) -->
+      <Annotations Target="com.example.po.MaterialGroup/MaterialGroupId"><Annotation Term="Common.Label" String="Material Group"/></Annotations>
+      <Annotations Target="com.example.po.MaterialGroup/Description"><Annotation Term="Common.Label" String="Description"/></Annotations>
+      <Annotations Target="com.example.po.MaterialGroup">
+        <Annotation Term="UI.HeaderInfo">
+          <Record Type="UI.HeaderInfoType">
+            <PropertyValue Property="TypeName" String="Material Group"/>
+            <PropertyValue Property="TypeNamePlural" String="Material Groups"/>
+            <PropertyValue Property="Title"><Record Type="UI.DataField"><PropertyValue Property="Value" Path="Description"/></Record></PropertyValue>
+          </Record>
+        </Annotation>
+        <Annotation Term="UI.LineItem">
+          <Collection>
+            <Record Type="UI.DataField"><PropertyValue Property="Value" Path="Description"/></Record>
+            <Record Type="UI.DataField"><PropertyValue Property="Value" Path="MaterialGroupId"/></Record>
+          </Collection>
+        </Annotation>
+      </Annotations>
+    </Schema>
+  </edmx:DataServices>
+</edmx:Edmx>

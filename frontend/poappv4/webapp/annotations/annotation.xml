@@ -151,6 +151,9 @@
                                 <Record Type="UI.DataField">
                                     <PropertyValue Property="Value" Path="OrderDate"/>
                                 </Record>
+                                <Record Type="UI.DataField">
+                                    <PropertyValue Property="Value" Path="Currency"/>
+                                </Record>
                             </Collection>
                         </PropertyValue>
                     </Record>

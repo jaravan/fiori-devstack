@@ -1,61 +1,268 @@
 <?xml version="1.0" encoding="utf-8"?>
 <edmx:Edmx Version="1.0" xmlns:edmx="http://schemas.microsoft.com/ado/2007/06/edmx" xmlns:sap="http://www.sap.com/Protocols/SAPData">
+  <!-- The vocabularies of the V4 annotations below, referenced the way SAP Gateway does it in V2 -->
+  <edmx:Reference Uri="https://sap.github.io/odata-vocabularies/vocabularies/Common.xml" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx">
+    <edmx:Include Namespace="com.sap.vocabularies.Common.v1" Alias="Common"/>
+  </edmx:Reference>
+  <edmx:Reference Uri="https://oasis-tcs.github.io/odata-vocabularies/vocabularies/Org.OData.Aggregation.V1.xml" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx">
+    <edmx:Include Namespace="Org.OData.Aggregation.V1" Alias="Aggregation"/>
+  </edmx:Reference>
+  <edmx:Reference Uri="https://sap.github.io/odata-vocabularies/vocabularies/Hierarchy.xml" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx">
+    <edmx:Include Namespace="com.sap.vocabularies.Hierarchy.v1" Alias="Hierarchy"/>
+  </edmx:Reference>
   <edmx:DataServices m:DataServiceVersion="2.0" xmlns:m="http://schemas.microsoft.com/ado/2007/08/dataservices/metadata">
     <Schema Namespace="com.example.po" xmlns="http://schemas.microsoft.com/ado/2008/09/edm">
+      <!-- Orders are draft-enabled, as RAP publishes a draft business object in V2: each one is
+           keyed by its number and IsActiveEntity, the active one true and its draft false.
+           The system fields can't be set: the number is the next in the range, Status changes
+           through Approve, and TotalAmount isn't recalculated (the mock has no business logic). -->
       <EntityType Name="PurchaseOrder">
         <Key>
           <PropertyRef Name="PurchaseOrderId"/>
+          <PropertyRef Name="IsActiveEntity"/>
         </Key>
-        <Property Name="PurchaseOrderId" Type="Edm.String" Nullable="false" MaxLength="10"/>
+        <Property Name="PurchaseOrderId" Type="Edm.String" Nullable="false" MaxLength="10" sap:creatable="false" sap:updatable="false"/>
+        <Property Name="IsActiveEntity" Type="Edm.Boolean" Nullable="false" sap:creatable="false" sap:updatable="false"/>
         <Property Name="Supplier" Type="Edm.String" Nullable="false" MaxLength="100"/>
         <Property Name="CompanyCode" Type="Edm.String" Nullable="false" MaxLength="4"/>
         <Property Name="OrderDate" Type="Edm.DateTime" Nullable="false" sap:display-format="Date"/>
-        <Property Name="Status" Type="Edm.String" Nullable="false" MaxLength="20"/>
+        <Property Name="Status" Type="Edm.String" Nullable="false" MaxLength="20" sap:creatable="false" sap:updatable="false"/>
         <Property Name="Currency" Type="Edm.String" Nullable="false" MaxLength="3"/>
-        <Property Name="TotalAmount" Type="Edm.Decimal" Nullable="false" Precision="15" Scale="2"/>
+        <Property Name="TotalAmount" Type="Edm.Decimal" Nullable="false" Precision="15" Scale="2" sap:creatable="false" sap:updatable="false"/>
+        <Property Name="HasDraftEntity" Type="Edm.Boolean" sap:creatable="false" sap:updatable="false"/>
+        <Property Name="HasActiveEntity" Type="Edm.Boolean" sap:creatable="false" sap:updatable="false"/>
         <NavigationProperty Name="Items" Relationship="com.example.po.PurchaseOrder_Items" FromRole="PurchaseOrder" ToRole="Items"/>
+        <NavigationProperty Name="DraftAdministrativeData" Relationship="com.example.po.PurchaseOrder_DraftAdmin" FromRole="PurchaseOrder" ToRole="DraftAdmin"/>
+        <NavigationProperty Name="SiblingEntity" Relationship="com.example.po.PurchaseOrder_Sibling" FromRole="PurchaseOrder" ToRole="Sibling"/>
       </EntityType>
+      <!-- The items, a draft node of their order: edited, saved and discarded with it -->
       <EntityType Name="PurchaseOrderItem">
         <Key>
           <PropertyRef Name="PurchaseOrderId"/>
           <PropertyRef Name="ItemPosition"/>
+          <PropertyRef Name="IsActiveEntity"/>
         </Key>
-        <Property Name="PurchaseOrderId" Type="Edm.String" Nullable="false" MaxLength="10"/>
-        <Property Name="ItemPosition" Type="Edm.String" Nullable="false" MaxLength="5"/>
+        <Property Name="PurchaseOrderId" Type="Edm.String" Nullable="false" MaxLength="10" sap:creatable="false" sap:updatable="false"/>
+        <Property Name="ItemPosition" Type="Edm.String" Nullable="false" MaxLength="5" sap:creatable="false" sap:updatable="false"/>
+        <Property Name="IsActiveEntity" Type="Edm.Boolean" Nullable="false" sap:creatable="false" sap:updatable="false"/>
         <Property Name="Material" Type="Edm.String" Nullable="false" MaxLength="40"/>
         <Property Name="Description" Type="Edm.String" Nullable="false" MaxLength="100"/>
         <Property Name="Quantity" Type="Edm.Decimal" Nullable="false" Precision="13" Scale="3"/>
         <Property Name="Unit" Type="Edm.String" Nullable="false" MaxLength="3"/>
         <Property Name="NetPrice" Type="Edm.Decimal" Nullable="false" Precision="15" Scale="2"/>
         <Property Name="Currency" Type="Edm.String" Nullable="false" MaxLength="3"/>
+        <Property Name="HasDraftEntity" Type="Edm.Boolean" sap:creatable="false" sap:updatable="false"/>
+        <Property Name="HasActiveEntity" Type="Edm.Boolean" sap:creatable="false" sap:updatable="false"/>
         <NavigationProperty Name="PurchaseOrder" Relationship="com.example.po.PurchaseOrder_Items" FromRole="Items" ToRole="PurchaseOrder"/>
+        <NavigationProperty Name="DraftAdministrativeData" Relationship="com.example.po.PurchaseOrderItem_DraftAdmin" FromRole="Item" ToRole="DraftAdmin"/>
+        <NavigationProperty Name="SiblingEntity" Relationship="com.example.po.PurchaseOrderItem_Sibling" FromRole="Item" ToRole="Sibling"/>
+      </EntityType>
+      <!-- Who edits a draft and since when, as RAP's I_DraftAdministrativeData. The server fills it in. -->
+      <EntityType Name="I_DraftAdministrativeDataType">
+        <Key>
+          <PropertyRef Name="DraftUUID"/>
+        </Key>
+        <Property Name="DraftUUID" Type="Edm.Guid" Nullable="false"/>
+        <Property Name="CreationDateTime" Type="Edm.DateTimeOffset" Precision="7"/>
+        <Property Name="CreatedByUser" Type="Edm.String" MaxLength="12"/>
+        <Property Name="LastChangeDateTime" Type="Edm.DateTimeOffset" Precision="7"/>
+        <Property Name="LastChangedByUser" Type="Edm.String" MaxLength="12"/>
+        <Property Name="InProcessByUser" Type="Edm.String" MaxLength="12"/>
+        <Property Name="DraftIsCreatedByMe" Type="Edm.Boolean"/>
+      </EntityType>
+      <!-- The material groups, a tree: each has its parent group, the top ones none. The last four
+           properties are the node's place in the tree, which the server fills in when UI5 asks
+           for the tree (see the annotations below). -->
+      <EntityType Name="MaterialGroup">
+        <Key>
+          <PropertyRef Name="MaterialGroupId"/>
+        </Key>
+        <Property Name="MaterialGroupId" Type="Edm.String" Nullable="false" MaxLength="10"/>
+        <Property Name="Description" Type="Edm.String" Nullable="false" MaxLength="60"/>
+        <Property Name="ParentGroupId" Type="Edm.String" MaxLength="10"/>
+        <Property Name="LimitedDescendantCount" Type="Edm.Int32"/>
+        <Property Name="DistanceFromRoot" Type="Edm.Int32"/>
+        <Property Name="DrillState" Type="Edm.String"/>
+        <Property Name="LimitedRank" Type="Edm.Int32"/>
+        <NavigationProperty Name="Parent" Relationship="com.example.po.MaterialGroup_Parent" FromRole="Children" ToRole="Parent"/>
       </EntityType>
       <Association Name="PurchaseOrder_Items">
         <End Role="PurchaseOrder" Type="com.example.po.PurchaseOrder" Multiplicity="1"/>
         <End Role="Items" Type="com.example.po.PurchaseOrderItem" Multiplicity="*"/>
-        <!-- Tells the mock (and any other consumer) how the two sides join. Without it the
-             mock falls back to matching same-named key properties, which happens to work
-             here too, but being explicit is what SAP Gateway does. -->
+        <!-- An order reaches the items of its own version: the active items, or its draft's -->
         <ReferentialConstraint>
           <Principal Role="PurchaseOrder">
             <PropertyRef Name="PurchaseOrderId"/>
+            <PropertyRef Name="IsActiveEntity"/>
           </Principal>
           <Dependent Role="Items">
             <PropertyRef Name="PurchaseOrderId"/>
+            <PropertyRef Name="IsActiveEntity"/>
+          </Dependent>
+        </ReferentialConstraint>
+      </Association>
+      <Association Name="PurchaseOrder_Sibling">
+        <End Role="PurchaseOrder" Type="com.example.po.PurchaseOrder" Multiplicity="1"/>
+        <End Role="Sibling" Type="com.example.po.PurchaseOrder" Multiplicity="0..1"/>
+      </Association>
+      <Association Name="PurchaseOrderItem_Sibling">
+        <End Role="Item" Type="com.example.po.PurchaseOrderItem" Multiplicity="1"/>
+        <End Role="Sibling" Type="com.example.po.PurchaseOrderItem" Multiplicity="0..1"/>
+      </Association>
+      <Association Name="PurchaseOrder_DraftAdmin">
+        <End Role="PurchaseOrder" Type="com.example.po.PurchaseOrder" Multiplicity="1"/>
+        <End Role="DraftAdmin" Type="com.example.po.I_DraftAdministrativeDataType" Multiplicity="0..1"/>
+      </Association>
+      <Association Name="PurchaseOrderItem_DraftAdmin">
+        <End Role="Item" Type="com.example.po.PurchaseOrderItem" Multiplicity="1"/>
+        <End Role="DraftAdmin" Type="com.example.po.I_DraftAdministrativeDataType" Multiplicity="0..1"/>
+      </Association>
+      <Association Name="MaterialGroup_Parent">
+        <End Role="Parent" Type="com.example.po.MaterialGroup" Multiplicity="0..1"/>
+        <End Role="Children" Type="com.example.po.MaterialGroup" Multiplicity="*"/>
+        <ReferentialConstraint>
+          <Principal Role="Parent">
+            <PropertyRef Name="MaterialGroupId"/>
+          </Principal>
+          <Dependent Role="Children">
+            <PropertyRef Name="ParentGroupId"/>
           </Dependent>
         </ReferentialConstraint>
       </Association>
       <EntityContainer Name="PurchaseOrderSrv_Entities" m:IsDefaultEntityContainer="true">
         <EntitySet Name="PurchaseOrderSet" EntityType="com.example.po.PurchaseOrder"/>
         <EntitySet Name="PurchaseOrderItemSet" EntityType="com.example.po.PurchaseOrderItem"/>
+        <EntitySet Name="I_DraftAdministrativeData" EntityType="com.example.po.I_DraftAdministrativeDataType" sap:creatable="false" sap:updatable="false" sap:deletable="false"/>
+        <EntitySet Name="MaterialGroupSet" EntityType="com.example.po.MaterialGroup" sap:creatable="false" sap:updatable="false" sap:deletable="false"/>
         <AssociationSet Name="PurchaseOrder_Items_AssocSet" Association="com.example.po.PurchaseOrder_Items">
           <End Role="PurchaseOrder" EntitySet="PurchaseOrderSet"/>
           <End Role="Items" EntitySet="PurchaseOrderItemSet"/>
         </AssociationSet>
+        <AssociationSet Name="PurchaseOrder_Sibling_AssocSet" Association="com.example.po.PurchaseOrder_Sibling">
+          <End Role="PurchaseOrder" EntitySet="PurchaseOrderSet"/>
+          <End Role="Sibling" EntitySet="PurchaseOrderSet"/>
+        </AssociationSet>
+        <AssociationSet Name="PurchaseOrderItem_Sibling_AssocSet" Association="com.example.po.PurchaseOrderItem_Sibling">
+          <End Role="Item" EntitySet="PurchaseOrderItemSet"/>
+          <End Role="Sibling" EntitySet="PurchaseOrderItemSet"/>
+        </AssociationSet>
+        <AssociationSet Name="PurchaseOrder_DraftAdmin_AssocSet" Association="com.example.po.PurchaseOrder_DraftAdmin">
+          <End Role="PurchaseOrder" EntitySet="PurchaseOrderSet"/>
+          <End Role="DraftAdmin" EntitySet="I_DraftAdministrativeData"/>
+        </AssociationSet>
+        <AssociationSet Name="PurchaseOrderItem_DraftAdmin_AssocSet" Association="com.example.po.PurchaseOrderItem_DraftAdmin">
+          <End Role="Item" EntitySet="PurchaseOrderItemSet"/>
+          <End Role="DraftAdmin" EntitySet="I_DraftAdministrativeData"/>
+        </AssociationSet>
+        <AssociationSet Name="MaterialGroup_Parent_AssocSet" Association="com.example.po.MaterialGroup_Parent">
+          <End Role="Parent" EntitySet="MaterialGroupSet"/>
+          <End Role="Children" EntitySet="MaterialGroupSet"/>
+        </AssociationSet>
+        <!-- Approve sets Status (config.json). The others are the draft actions Fiori calls on
+             Edit and Save, named in the DraftRoot and DraftNode annotations below. -->
         <FunctionImport Name="ApprovePurchaseOrder" ReturnType="com.example.po.PurchaseOrder" EntitySet="PurchaseOrderSet" m:HttpMethod="POST" sap:action-for="com.example.po.PurchaseOrder">
           <Parameter Name="PurchaseOrderId" Type="Edm.String" Mode="In" MaxLength="10"/>
+          <Parameter Name="IsActiveEntity" Type="Edm.Boolean" Mode="In"/>
+        </FunctionImport>
+        <FunctionImport Name="PurchaseOrderActivate" ReturnType="com.example.po.PurchaseOrder" EntitySet="PurchaseOrderSet" m:HttpMethod="POST" sap:action-for="com.example.po.PurchaseOrder">
+          <Parameter Name="PurchaseOrderId" Type="Edm.String" Mode="In" MaxLength="10"/>
+          <Parameter Name="IsActiveEntity" Type="Edm.Boolean" Mode="In"/>
+        </FunctionImport>
+        <FunctionImport Name="PurchaseOrderEdit" ReturnType="com.example.po.PurchaseOrder" EntitySet="PurchaseOrderSet" m:HttpMethod="POST" sap:action-for="com.example.po.PurchaseOrder">
+          <Parameter Name="PreserveChanges" Type="Edm.Boolean" Mode="In" Nullable="true"/>
+          <Parameter Name="PurchaseOrderId" Type="Edm.String" Mode="In" MaxLength="10"/>
+          <Parameter Name="IsActiveEntity" Type="Edm.Boolean" Mode="In"/>
+        </FunctionImport>
+        <FunctionImport Name="PurchaseOrderPrepare" ReturnType="com.example.po.PurchaseOrder" EntitySet="PurchaseOrderSet" m:HttpMethod="POST" sap:action-for="com.example.po.PurchaseOrder">
+          <Parameter Name="SideEffectsQualifier" Type="Edm.String" Mode="In" Nullable="true"/>
+          <Parameter Name="PurchaseOrderId" Type="Edm.String" Mode="In" MaxLength="10"/>
+          <Parameter Name="IsActiveEntity" Type="Edm.Boolean" Mode="In"/>
+        </FunctionImport>
+        <FunctionImport Name="PurchaseOrderItemPrepare" ReturnType="com.example.po.PurchaseOrderItem" EntitySet="PurchaseOrderItemSet" m:HttpMethod="POST" sap:action-for="com.example.po.PurchaseOrderItem">
+          <Parameter Name="SideEffectsQualifier" Type="Edm.String" Mode="In" Nullable="true"/>
+          <Parameter Name="PurchaseOrderId" Type="Edm.String" Mode="In" MaxLength="10"/>
+          <Parameter Name="ItemPosition" Type="Edm.String" Mode="In" MaxLength="5"/>
+          <Parameter Name="IsActiveEntity" Type="Edm.Boolean" Mode="In"/>
         </FunctionImport>
       </EntityContainer>
+      <!-- Orders are the draft root and their items a draft node, as RAP writes it in V2 -->
+      <Annotations Target="com.example.po.PurchaseOrderSrv_Entities/PurchaseOrderSet" xmlns="http://docs.oasis-open.org/odata/ns/edm">
+        <Annotation Term="Common.DraftRoot">
+          <Record>
+            <PropertyValue Property="ActivationAction" String="com.example.po.PurchaseOrderSrv_Entities/PurchaseOrderActivate"/>
+            <PropertyValue Property="EditAction" String="com.example.po.PurchaseOrderSrv_Entities/PurchaseOrderEdit"/>
+            <PropertyValue Property="PreparationAction" String="com.example.po.PurchaseOrderSrv_Entities/PurchaseOrderPrepare"/>
+          </Record>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="com.example.po.PurchaseOrderSrv_Entities/PurchaseOrderItemSet" xmlns="http://docs.oasis-open.org/odata/ns/edm">
+        <Annotation Term="Common.DraftNode">
+          <Record>
+            <PropertyValue Property="PreparationAction" String="com.example.po.PurchaseOrderSrv_Entities/PurchaseOrderItemPrepare"/>
+          </Record>
+        </Annotation>
+      </Annotations>
+      <!-- Orders can be aggregated, for the analytics sample (frontend/spendapp): the V4 service
+           answers $apply, and UI5 asks for the custom aggregates by name. V2 has no $apply. -->
+      <Annotations Target="com.example.po.PurchaseOrder" xmlns="http://docs.oasis-open.org/odata/ns/edm">
+        <Annotation Term="Aggregation.ApplySupported">
+          <Record Type="Aggregation.ApplySupportedType">
+            <PropertyValue Property="Transformations">
+              <Collection>
+                <String>aggregate</String>
+                <String>topcount</String>
+                <String>bottomcount</String>
+                <String>identity</String>
+                <String>concat</String>
+                <String>groupby</String>
+                <String>filter</String>
+                <String>search</String>
+                <String>orderby</String>
+                <String>top</String>
+                <String>skip</String>
+              </Collection>
+            </PropertyValue>
+            <PropertyValue Property="GroupableProperties">
+              <Collection>
+                <PropertyPath>PurchaseOrderId</PropertyPath>
+                <PropertyPath>IsActiveEntity</PropertyPath>
+                <PropertyPath>Supplier</PropertyPath>
+                <PropertyPath>CompanyCode</PropertyPath>
+                <PropertyPath>OrderDate</PropertyPath>
+                <PropertyPath>Status</PropertyPath>
+                <PropertyPath>Currency</PropertyPath>
+              </Collection>
+            </PropertyValue>
+            <PropertyValue Property="AggregatableProperties">
+              <Collection>
+                <Record Type="Aggregation.AggregatablePropertyType">
+                  <PropertyValue Property="Property" PropertyPath="TotalAmount"/>
+                </Record>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+        <Annotation Term="Aggregation.CustomAggregate" Qualifier="TotalAmount" String="Edm.Decimal"/>
+        <Annotation Term="Aggregation.CustomAggregate" Qualifier="Currency" String="Edm.String"/>
+      </Annotations>
+      <!-- The material groups are a recursive hierarchy, for the analytics sample's tree table:
+           the V4 service answers UI5's TopLevels and descendants, filling in the node properties -->
+      <Annotations Target="com.example.po.MaterialGroup" xmlns="http://docs.oasis-open.org/odata/ns/edm">
+        <Annotation Term="Aggregation.RecursiveHierarchy" Qualifier="MaterialGroupHierarchy">
+          <Record Type="Aggregation.RecursiveHierarchyType">
+            <PropertyValue Property="NodeProperty" PropertyPath="MaterialGroupId"/>
+            <PropertyValue Property="ParentNavigationProperty" NavigationPropertyPath="Parent"/>
+          </Record>
+        </Annotation>
+        <Annotation Term="Hierarchy.RecursiveHierarchy" Qualifier="MaterialGroupHierarchy">
+          <Record Type="Hierarchy.RecursiveHierarchyType">
+            <PropertyValue Property="LimitedDescendantCount" Path="LimitedDescendantCount"/>
+            <PropertyValue Property="DistanceFromRoot" Path="DistanceFromRoot"/>
+            <PropertyValue Property="DrillState" Path="DrillState"/>
+            <PropertyValue Property="LimitedRank" Path="LimitedRank"/>
+          </Record>
+        </Annotation>
+      </Annotations>
     </Schema>
   </edmx:DataServices>
 </edmx:Edmx>

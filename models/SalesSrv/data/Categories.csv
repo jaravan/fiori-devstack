@@ -1,9 +1,0 @@
-ID;name;parent_ID
-1;Electronics;
-2;Computers;1
-3;Laptops;2
-4;Desktops;2
-5;Phones;1
-6;Home;
-7;Kitchen;6
-8;Furniture;6

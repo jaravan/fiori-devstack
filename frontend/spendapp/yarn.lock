@@ -3464,16 +3464,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"salesapp@workspace:.":
-  version: 0.0.0-use.local
-  resolution: "salesapp@workspace:."
-  dependencies:
-    "@sap/ux-specification": "npm:UI5-1.152"
-    "@sap/ux-ui5-tooling": "npm:1"
-    "@ui5/cli": "npm:^4.0.0"
-  languageName: unknown
-  linkType: soft
-
 "sax@npm:>=0.6.0":
   version: 1.6.1
   resolution: "sax@npm:1.6.1"
@@ -3741,6 +3731,16 @@ __metadata:
   checksum: 10c0/983509c0be9d06fd00bb9dff713c5b5d35d3ffd720db869acdd5ad7aa6fc0e02c2318b58f75328957d8ff772acdf1f7d19382b6047df342044ff3e2d6805ccdf
   languageName: node
   linkType: hard
+
+"spendapp@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "spendapp@workspace:."
+  dependencies:
+    "@sap/ux-specification": "npm:UI5-1.152"
+    "@sap/ux-ui5-tooling": "npm:1"
+    "@ui5/cli": "npm:^4.0.0"
+  languageName: unknown
+  linkType: soft
 
 "ssri@npm:^12.0.0":
   version: 12.0.0

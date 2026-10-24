@@ -3,27 +3,31 @@
 PORT ?= 3000
 APP_PORT ?= 8080
 APP_V4_PORT ?= 8081
-# The draft and analytics samples' apps
-APP_BOOKS_PORT ?= 8082
-APP_SALES_PORT ?= 8083
+# The analytics and draft samples' apps
+APP_SPEND_PORT ?= 8082
+APP_BOOKS_PORT ?= 8083
 # MODEL, ODATA_PROVA_VERSION and COMPOSE_PROFILES, shared with Compose
 include .env
 # The samples that are on, from COMPOSE_PROFILES. Per sample:
 #   PREFIX     names its images, Services and app folder (frontend/<prefix>app)
+#   MODEL      the model of its own OData server, if it has one (models/<MODEL>)
 #   PORT       its app's port on Docker; KIND_PORT the same on kind (k8s/kind-config.yml)
 #   NAME       its label in the URLs printed here
 comma := ,
 SAMPLES := $(subst $(comma), ,$(COMPOSE_PROFILES))
+# The samples with their own OData server
+SERVER_SAMPLES = $(foreach s,$(SAMPLES),$(if $($(s)_MODEL),$(s)))
+analytics_NAME := Analytics
+analytics_PREFIX := spend
+# None: it's on po-odata-server, with the purchase order apps
+analytics_MODEL :=
+analytics_PORT = $(APP_SPEND_PORT)
+analytics_KIND_PORT := 8082
 draft_NAME := Draft sample
 draft_PREFIX := books
 draft_MODEL := BooksSrv
 draft_PORT = $(APP_BOOKS_PORT)
-draft_KIND_PORT := 8082
-analytics_NAME := Analytics
-analytics_PREFIX := sales
-analytics_MODEL := SalesSrv
-analytics_PORT = $(APP_SALES_PORT)
-analytics_KIND_PORT := 8083
+draft_KIND_PORT := 8083
 # Generated rows per entity set without a data file (0: none). Docker and make mock-data only;
 # Kubernetes uses the server's default of 20.
 MOCK_ROWS ?= 20
@@ -39,17 +43,18 @@ NS := fiori
 # The images built here. Tags must match docker-compose.yml and k8s/base. The cluster pulls the
 # server image from GHCR itself.
 IMAGES := po-odata-model:1.0.0 po-fiori-app:1.0.0 po-fiori-app-v4:1.0.0 \
-	$(foreach s,$(SAMPLES),$($(s)_PREFIX)-odata-model:1.0.0 $($(s)_PREFIX)-fiori-app:1.0.0)
+	$(foreach s,$(SAMPLES),$($(s)_PREFIX)-fiori-app:1.0.0) \
+	$(foreach s,$(SERVER_SAMPLES),$($(s)_PREFIX)-odata-model:1.0.0)
 # Compose builds the apps. The model images are for Kubernetes only.
 BUILD := docker compose build && docker build -q -t po-odata-model:1.0.0 --build-arg MODEL=$(MODEL) models \
-	$(foreach s,$(SAMPLES),&& docker build -q -t $($(s)_PREFIX)-odata-model:1.0.0 --build-arg MODEL=$($(s)_MODEL) models)
+	$(foreach s,$(SERVER_SAMPLES),&& docker build -q -t $($(s)_PREFIX)-odata-model:1.0.0 --build-arg MODEL=$($(s)_MODEL) models)
 # For minikube with containerd, which has no Docker daemon to build into.
 # BuildKit takes build args as opt=build-arg:NAME=value.
 MINIKUBE_BUILD := minikube image build -t po-fiori-app:1.0.0 frontend/poapp \
 	&& minikube image build -t po-fiori-app-v4:1.0.0 frontend/poappv4 \
 	&& minikube image build -t po-odata-model:1.0.0 --build-opt=opt=build-arg:MODEL=$(MODEL) models \
-	$(foreach s,$(SAMPLES),&& minikube image build -t $($(s)_PREFIX)-fiori-app:1.0.0 frontend/$($(s)_PREFIX)app \
-	  && minikube image build -t $($(s)_PREFIX)-odata-model:1.0.0 --build-opt=opt=build-arg:MODEL=$($(s)_MODEL) models)
+	$(foreach s,$(SAMPLES),&& minikube image build -t $($(s)_PREFIX)-fiori-app:1.0.0 frontend/$($(s)_PREFIX)app) \
+	$(foreach s,$(SERVER_SAMPLES),&& minikube image build -t $($(s)_PREFIX)-odata-model:1.0.0 --build-opt=opt=build-arg:MODEL=$($(s)_MODEL) models)
 # The OPA test runner of make opa
 UI5_TEST_RUNNER_VERSION ?= 5.14.2
 
@@ -79,7 +84,7 @@ start-poapp:
 start-compose:
 	@docker compose build -q
 	@MODEL=$(MODEL) MOCK_ROWS=$(MOCK_ROWS) PORT=$(PORT) APP_PORT=$(APP_PORT) APP_V4_PORT=$(APP_V4_PORT) \
-	  APP_BOOKS_PORT=$(APP_BOOKS_PORT) APP_SALES_PORT=$(APP_SALES_PORT) docker compose up -d --wait
+	  APP_SPEND_PORT=$(APP_SPEND_PORT) APP_BOOKS_PORT=$(APP_BOOKS_PORT) docker compose up -d --wait
 	@echo "Fiori app V2: http://localhost:$(APP_PORT)/index.html"
 	@echo "Fiori app V4: http://localhost:$(APP_V4_PORT)/index.html"
 	$(if $(SAMPLES),@printf '%-13s http://localhost:%s/index.html\n' $(foreach s,$(SAMPLES),"$($(s)_NAME):" $($(s)_PORT)))

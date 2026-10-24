@@ -1,0 +1,12 @@
+MaterialGroupId;Description;ParentGroupId
+DIRECT;Direct Materials;
+INDIRECT;Indirect Materials;
+METALS;Metals;DIRECT
+STEEL;Steel;METALS
+ALUMINIUM;Aluminium;METALS
+ELECTRONIC;Electronics and Drives;DIRECT
+PLASTICS;Plastics and Chemicals;DIRECT
+PACKAGING;Packaging;DIRECT
+LOGISTICS;Logistics Services;INDIRECT
+MRO;Maintenance, Repair and Operations;INDIRECT
+OFFICE;Office Supplies;INDIRECT

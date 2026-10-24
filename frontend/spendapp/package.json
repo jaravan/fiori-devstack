@@ -1,8 +1,8 @@
 {
-  "name": "salesapp",
+  "name": "spendapp",
   "packageManager": "yarn@4.18.1",
   "version": "1.0.0",
-  "description": "Sales V4 App (analytics)",
+  "description": "Purchasing spend, V4 (analytics)",
   "keywords": [
     "ui5",
     "openui5",

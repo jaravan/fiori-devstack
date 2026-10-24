@@ -1,18 +1,19 @@
-# The analytics sample's OData server: odata-server on models/SalesSrv, whatever MODEL is
+# The analytics sample's app: fiori-app with its own names, labels and image (spend-fiori-app).
+# Its nginx proxies /odata/ to po-odata-server, as the purchase order apps do.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
-  - ../../../base/odata-server
+  - ../../../base/fiori-app
 
 labels:
   - pairs:
-      app.kubernetes.io/name: sales-odata-server
+      app.kubernetes.io/name: spend-fiori-app
     includeSelectors: true
 
 images:
-  - name: po-odata-model
-    newName: sales-odata-model
+  - name: po-fiori-app
+    newName: spend-fiori-app
 
 patches:
   - target:
@@ -22,10 +23,10 @@ patches:
     patch: |-
       - op: replace
         path: /metadata/name
-        value: sales-odata-server
+        value: spend-fiori-app
       - op: replace
         path: /spec/template/spec/containers/0/name
-        value: sales-odata-server
+        value: spend-fiori-app
   - target:
       kind: Service
     options:
@@ -33,4 +34,4 @@ patches:
     patch: |-
       - op: replace
         path: /metadata/name
-        value: sales-odata-server
+        value: spend-fiori-app

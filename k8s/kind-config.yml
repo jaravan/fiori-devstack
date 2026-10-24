@@ -10,9 +10,9 @@ nodes:
         hostPort: 8080
       - containerPort: 30082 # po-fiori-app-v4
         hostPort: 8081
-      - containerPort: 30083 # books-fiori-app
+      - containerPort: 30083 # spend-fiori-app
         hostPort: 8082
-      - containerPort: 30085 # sales-fiori-app
+      - containerPort: 30084 # books-fiori-app
         hostPort: 8083
       - containerPort: 30090 # the Gateway (Envoy), with overlays/nodeport-gateway
         hostPort: 8090

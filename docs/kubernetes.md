@@ -19,12 +19,12 @@ The fastest way in is [`make k8s-up`](../README.md#on-kubernetes): it creates a 
 | ------------------- | -------------------------------- | ------------------------------------------------ |
 | Purchase orders, V2 | http://localhost:8080/index.html | http://localhost:8080/odata/v2/PurchaseOrderSrv/ |
 | Purchase orders, V4 | http://localhost:8081/index.html | http://localhost:8081/odata/v4/PurchaseOrderSrv/ |
-| Draft sample        | http://localhost:8082/index.html | http://localhost:8082/odata/v4/BooksSrv/         |
-| Analytics sample    | http://localhost:8083/index.html | http://localhost:8083/odata/v4/SalesSrv/         |
+| Analytics sample    | http://localhost:8082/index.html | http://localhost:8082/odata/v4/PurchaseOrderSrv/ |
+| Draft sample        | http://localhost:8083/index.html | http://localhost:8083/odata/v4/BooksSrv/         |
 
 - Stop Compose first (`make stop-compose`): both use these ports.
 - Rerun `make k8s-up` to redeploy after a change.
-- `make k8s-up MODEL=YourSrv` serves your own model. The purchase order apps are built for `PurchaseOrderSrv`, so with another model, call the OData endpoints directly or point your own app at them. The samples keep serving `BooksSrv` and `SalesSrv` either way.
+- `make k8s-up MODEL=YourSrv` serves your own model. The purchase order apps and the analytics sample are built for `PurchaseOrderSrv`, so with another model, call the OData endpoints directly or point your own app at them. The draft sample keeps serving `BooksSrv` either way.
 - `make k8s-down` deletes the cluster.
 
 ## Manifests
@@ -39,17 +39,16 @@ k8s/
     fiori-app/         # a Deployment and a Service for the V2 app (po-fiori-app)
     fiori-app-v4/      # the same for the V4 app (po-fiori-app-v4): fiori-app with its own names and image
   components/
-    draft/             # the draft sample, added by base (remove it there to deploy without it):
+    analytics/         # the analytics sample, added by base (remove it there to deploy without it), on the OData server of MODEL:
+      spend-app/       #   its app (spend-fiori-app): fiori-app with its own names and image
+    draft/             # the draft sample, added by base:
       books-db/        #   its PostgreSQL: a StatefulSet with a 1Gi claim, its Service and Secret
       books-odata-server/  # its OData server: odata-server with its own names and model image, 2 replicas on books-db
       books-app/       #   its app (books-fiori-app): fiori-app with its own names and image
-    analytics/         # the analytics sample, added by base:
-      sales-odata-server/  # its OData server: odata-server with its own names and model image
-      sales-app/       #   its app (sales-fiori-app): fiori-app with its own names and image
     gateway/           # one Gateway API entry point, routed by hostname (added by the overlays below)
   overlays/
     local/             # base + the app and model images built locally (imagePullPolicy: Never); ClusterIP Services
-    nodeport/          # local + the Services on NodePorts 30081 (V2), 30082 (V4), 30083 (draft), 30085 (analytics), 30080, 30084 and 30086 (OData)
+    nodeport/          # local + the Services on NodePorts 30081 (V2), 30082 (V4), 30083 (analytics), 30084 (draft), 30080 and 30085 (OData)
     published/         # base + your own images from GHCR (see Images from a registry)
     gateway/           # local + the Gateway
     nodeport-gateway/  # nodeport + the Gateway, with Envoy on NodePort 30090 (what CI deploys on kind)
@@ -96,15 +95,15 @@ With `overlays/local`, forward a port to each app. `make k8s-deploy` prints the 
 ```sh
 kubectl -n fiori port-forward svc/po-fiori-app 8080:8080
 kubectl -n fiori port-forward svc/po-fiori-app-v4 8081:8080
-kubectl -n fiori port-forward svc/books-fiori-app 8082:8080
-kubectl -n fiori port-forward svc/sales-fiori-app 8083:8080
+kubectl -n fiori port-forward svc/spend-fiori-app 8082:8080
+kubectl -n fiori port-forward svc/books-fiori-app 8083:8080
 kubectl -n fiori port-forward svc/po-odata-server 3000:3000   # optional: each app proxies its OData under /odata/
 ```
 
-With `overlays/nodeport`, the apps are on node ports 30081 (V2), 30082 (V4), 30083 (draft) and 30085 (analytics). The OData servers are on 30080, 30084 (draft) and 30086 (analytics).
+With `overlays/nodeport`, the apps are on node ports 30081 (V2), 30082 (V4), 30083 (analytics) and 30084 (draft). The OData servers are on 30080 and 30085 (draft).
 
 - **Docker Desktop**: http://localhost:30081/index.html, and so on.
-- **minikube**: `minikube service -n fiori po-fiori-app --url`, or `po-fiori-app-v4`, `books-fiori-app`, `sales-fiori-app`.
+- **minikube**: `minikube service -n fiori po-fiori-app --url`, or `po-fiori-app-v4`, `spend-fiori-app`, `books-fiori-app`.
 - **kind**: only with `extraPortMappings`, like [k8s/kind-config.yml](../k8s/kind-config.yml) has.
 - **Others**: the node IP plus the node port.
 
@@ -118,13 +117,12 @@ These are the steps `make k8s-deploy` runs. `overlays/local` never pulls the ima
 docker compose build                                                     # the apps
 docker build -t po-odata-model:1.0.0 models                              # the model images
 docker build -t books-odata-model:1.0.0 --build-arg MODEL=BooksSrv models
-docker build -t sales-odata-model:1.0.0 --build-arg MODEL=SalesSrv models
 ```
 
 - **Docker Desktop**: nothing more to do. It shares the Docker daemon you built into.
 - **minikube with Docker**: run `eval $(minikube docker-env)` first, so the builds go into minikube's daemon.
 - **minikube with containerd** (its default): build inside the cluster with `minikube image build` instead (`MINIKUBE_BUILD` in the [Makefile](../Makefile) has the commands), or `minikube image load` the images you built.
-- **kind**: `kind load docker-image po-odata-model:1.0.0 po-fiori-app:1.0.0 po-fiori-app-v4:1.0.0 books-odata-model:1.0.0 books-fiori-app:1.0.0 sales-odata-model:1.0.0 sales-fiori-app:1.0.0`
+- **kind**: `kind load docker-image po-odata-model:1.0.0 po-fiori-app:1.0.0 po-fiori-app-v4:1.0.0 spend-fiori-app:1.0.0 books-odata-model:1.0.0 books-fiori-app:1.0.0`
 
 Then deploy and check:
 
@@ -150,13 +148,13 @@ Without a Gateway, each app has its own port. A [Gateway API](https://gateway-ap
 
 ![make k8s-up GATEWAY=1 creates a kind cluster, installs Envoy Gateway and deploys the stack with a Gateway; kubectl shows the Gateway programmed and the routes for poapp.localhost, poappv4.localhost, booksapp.localhost, salesapp.localhost and odata.localhost; the V2 and V4 apps, the draft sample and the analytics sample open through the Gateway on port 8090](../img/gateway.gif)
 
-| Hostname             | Goes to                                                      |
-| -------------------- | ------------------------------------------------------------ |
-| `poapp.localhost`    | the V2 app (`/odata` goes to the OData server)               |
-| `poappv4.localhost`  | the V4 app (`/odata` goes to the OData server)               |
-| `booksapp.localhost` | the draft sample (`/odata` goes to its own OData server)     |
-| `salesapp.localhost` | the analytics sample (`/odata` goes to its own OData server) |
-| `odata.localhost`    | the OData server                                             |
+| Hostname             | Goes to                                                  |
+| -------------------- | -------------------------------------------------------- |
+| `poapp.localhost`    | the V2 app (`/odata` goes to the OData server)           |
+| `poappv4.localhost`  | the V4 app (`/odata` goes to the OData server)           |
+| `spendapp.localhost` | the analytics sample (`/odata` goes to the OData server) |
+| `booksapp.localhost` | the draft sample (`/odata` goes to its own OData server) |
+| `odata.localhost`    | the OData server                                         |
 
 Browsers resolve `*.localhost` to your machine, so there are no hosts-file entries to add.
 
@@ -166,7 +164,7 @@ Kubernetes only describes the routing, in the `Gateway` and `HTTPRoute` resource
 - **A supported Kubernetes version.** Envoy Gateway v1.9 needs Kubernetes 1.33 to 1.36 ([compatibility matrix](https://gateway.envoyproxy.io/news/releases/matrix/)). On an older cluster, its install fails.
 - **A way in from your machine.** Envoy serves the Gateway through a `LoadBalancer` Service, which laptop clusters don't provide by themselves.
 
-**On kind**, `make k8s-up GATEWAY=1` does all of this. Envoy is on NodePort 30090, mapped to host port 8090, so the apps are on http://poapp.localhost:8090/index.html, http://poappv4.localhost:8090/index.html, http://booksapp.localhost:8090/index.html and http://salesapp.localhost:8090/index.html. This is also what CI tests.
+**On kind**, `make k8s-up GATEWAY=1` does all of this. Envoy is on NodePort 30090, mapped to host port 8090, so the apps are on http://poapp.localhost:8090/index.html, http://poappv4.localhost:8090/index.html, http://spendapp.localhost:8090/index.html and http://booksapp.localhost:8090/index.html. This is also what CI tests.
 
 **On another cluster:**
 
@@ -201,7 +199,7 @@ To serve your own model ([Use your own service](../README.md#use-your-own-servic
 
 - **An app's pod restarts once after a deploy.** nginx in each app resolves its OData server's Service once, at startup, and restarts until that Service exists. The overlay creates everything at once, so this costs at most one restart.
 - **A sample's port doesn't answer on kind.** kind fixes the port mappings when it creates the cluster. A cluster created before a sample or a port was added lacks it: `make k8s-down`, then `make k8s-up`.
-- **`minikube image load` fails with `blob sha256:... not found`.** That's Docker's containerd image store. Stream each image in instead, e.g. `docker save po-fiori-app:1.0.0 | minikube ssh --native-ssh=false 'docker load'`. `minikube image ls | grep -E 'po-|books-|sales-'` shows what's there.
+- **`minikube image load` fails with `blob sha256:... not found`.** That's Docker's containerd image store. Stream each image in instead, e.g. `docker save po-fiori-app:1.0.0 | minikube ssh --native-ssh=false 'docker load'`. `minikube image ls | grep -E 'po-|books-|spend-'` shows what's there.
 - **The Gateway shows `PROGRAMMED False` (`AddressNotAssigned`).** The cluster has no load balancer, as on kind outside `make k8s-up GATEWAY=1`. It still routes traffic. Forward a port to Envoy and add it to the URLs, e.g. http://poapp.localhost:8888/index.html:
 
   ```sh

@@ -33,7 +33,8 @@ sap.ui.define([
                 iPressRow: function (sPurchaseOrderId) {
                     return this.waitFor({
                         controlType: "sap.m.ColumnListItem",
-                        matchers: new BindingPath({ path: "/PurchaseOrderSet('" + sPurchaseOrderId + "')" }),
+                        // The active order: drafts are keyed IsActiveEntity=false
+                        matchers: new BindingPath({ path: "/PurchaseOrderSet(PurchaseOrderId='" + sPurchaseOrderId + "',IsActiveEntity=true)" }),
                         actions: new Press(),
                         errorMessage: "Row for purchase order " + sPurchaseOrderId + " not found"
                     });

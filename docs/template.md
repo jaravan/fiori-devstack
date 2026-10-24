@@ -59,17 +59,17 @@ Remove the ones of the app you drop. They are in:
 
 ## Without a sample
 
-The draft sample (`frontend/booksapp`, served by its own OData server on `models/BooksSrv`) shows how draft works against the mock, and the analytics sample (`frontend/salesapp`, on `models/SalesSrv`) an Analytical List Page and a tree table. Neither depends on `MODEL`, so they keep running next to your service until you turn them off. A sample is on in two places, and CI fails if they disagree:
+The analytics sample (`frontend/spendapp`) shows an Analytical List Page on the purchase orders and a tree table of their material groups, so it runs on the server of `MODEL`, like the purchase order apps: turn it off when you serve your own service, or make it your own analytical app. The draft sample (`frontend/booksapp`, served by its own OData server on `models/BooksSrv`) shows how draft works against the mock. It doesn't depend on `MODEL`, so it keeps running next to your service until you turn it off. A sample is on in two places, and CI fails if they disagree:
 
-- `COMPOSE_PROFILES` in [.env](../.env) (`draft`, `analytics`): Compose starts only these, and `make` builds, deploys and tests only these, in CI too.
+- `COMPOSE_PROFILES` in [.env](../.env) (`analytics`, `draft`): Compose starts only these, and `make` builds, deploys and tests only these, in CI too.
 - `components:` in [k8s/base/kustomization.yaml](../k8s/base/kustomization.yaml): Kubernetes deploys only these.
 
 To turn one off, remove it from both, and remove its route from [k8s/components/gateway/kustomization.yaml](../k8s/components/gateway/kustomization.yaml). To also remove its files, delete them:
 
-| Sample    | Files                                                                                                                |
-| --------- | -------------------------------------------------------------------------------------------------------------------- |
-| draft     | `frontend/booksapp`, `models/BooksSrv`, `k8s/components/draft`, `k8s/components/gateway/httproute-draft.yml`         |
-| analytics | `frontend/salesapp`, `models/SalesSrv`, `k8s/components/analytics`, `k8s/components/gateway/httproute-analytics.yml` |
+| Sample    | Files                                                                                                        |
+| --------- | ------------------------------------------------------------------------------------------------------------ |
+| analytics | `frontend/spendapp`, `k8s/components/analytics`, `k8s/components/gateway/httproute-analytics.yml`            |
+| draft     | `frontend/booksapp`, `models/BooksSrv`, `k8s/components/draft`, `k8s/components/gateway/httproute-draft.yml` |
 
 What's left mentions them but needs no change: their services in `docker-compose.yml` (in a profile that's off), the NodePort patches and the `published` overlay's image names (they match nothing), the kind port mappings, and the publish workflow's matrix (which skips them).
 

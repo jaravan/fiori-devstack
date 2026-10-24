@@ -65,23 +65,6 @@ services:
       start_period: 30s
       start_interval: 1s
     restart: unless-stopped
-  sales-odata-server:
-    profiles: [analytics]
-    # The analytics sample's server, on models/SalesSrv whatever MODEL is.
-    # No host port: reach it through its app.
-    image: ghcr.io/jaravan/odata-prova:${ODATA_PROVA_VERSION:?set in .env}
-    volumes:
-      - ./models:/models:ro
-    environment:
-      MODEL_DIR: /models/SalesSrv
-    healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/healthz"]
-      interval: 10s
-      timeout: 3s
-      retries: 5
-      start_period: 30s
-      start_interval: 2s
-    restart: unless-stopped
   po-fiori-app:
     build: ./frontend/poapp
     image: po-fiori-app:1.0.0
@@ -118,15 +101,15 @@ services:
       # Check every second while starting, so --wait returns quickly
       start_interval: 1s
     restart: unless-stopped
-  books-fiori-app:
-    profiles: [draft]
-    build: ./frontend/booksapp
-    image: books-fiori-app:1.0.0
-    # The draft sample: its nginx proxies /odata/ to books-odata-server
+  spend-fiori-app:
+    profiles: [analytics]
+    build: ./frontend/spendapp
+    image: spend-fiori-app:1.0.0
+    # The analytics sample, on the purchase orders: its nginx proxies /odata/ to po-odata-server
     ports:
-      - "${APP_BOOKS_PORT:-8082}:8080"
+      - "${APP_SPEND_PORT:-8082}:8080"
     depends_on:
-      books-odata-server:
+      po-odata-server:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/healthz"]
@@ -137,15 +120,15 @@ services:
       # Check every second while starting, so --wait returns quickly
       start_interval: 1s
     restart: unless-stopped
-  sales-fiori-app:
-    profiles: [analytics]
-    build: ./frontend/salesapp
-    image: sales-fiori-app:1.0.0
-    # The analytics sample: its nginx proxies /odata/ to sales-odata-server
+  books-fiori-app:
+    profiles: [draft]
+    build: ./frontend/booksapp
+    image: books-fiori-app:1.0.0
+    # The draft sample: its nginx proxies /odata/ to books-odata-server
     ports:
-      - "${APP_SALES_PORT:-8083}:8080"
+      - "${APP_BOOKS_PORT:-8083}:8080"
     depends_on:
-      sales-odata-server:
+      books-odata-server:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/healthz"]

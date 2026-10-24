@@ -39,7 +39,7 @@ patches:
         value: 30080
   - target:
       kind: Service
-      name: books-fiori-app
+      name: spend-fiori-app
     patch: |-
       - op: add
         path: /spec/type
@@ -49,7 +49,7 @@ patches:
         value: 30083
   - target:
       kind: Service
-      name: books-odata-server
+      name: books-fiori-app
     patch: |-
       - op: add
         path: /spec/type
@@ -59,7 +59,7 @@ patches:
         value: 30084
   - target:
       kind: Service
-      name: sales-fiori-app
+      name: books-odata-server
     patch: |-
       - op: add
         path: /spec/type
@@ -67,13 +67,3 @@ patches:
       - op: add
         path: /spec/ports/0/nodePort
         value: 30085
-  - target:
-      kind: Service
-      name: sales-odata-server
-    patch: |-
-      - op: add
-        path: /spec/type
-        value: NodePort
-      - op: add
-        path: /spec/ports/0/nodePort
-        value: 30086

@@ -1,15 +1,15 @@
 {
   "_version": "1.65.0",
   "sap.app": {
-    "id": "sales.salesapp",
+    "id": "p2p.spendapp",
     "type": "application",
-    "title": "Sales",
+    "title": "Purchasing Spend",
     "applicationVersion": {
       "version": "1.0.0"
     },
     "dataSources": {
       "mainService": {
-        "uri": "/odata/v4/SalesSrv/",
+        "uri": "/odata/v4/PurchaseOrderSrv/",
         "type": "OData",
         "settings": {
           "annotations": [
@@ -59,23 +59,23 @@
       "routes": [
         {
           "pattern": ":?query:",
-          "name": "SalesList",
-          "target": "SalesList"
+          "name": "SpendList",
+          "target": "SpendList"
         },
         {
-          "pattern": "Categories:?query:",
-          "name": "CategoriesList",
-          "target": "CategoriesList"
+          "pattern": "MaterialGroupSet:?query:",
+          "name": "MaterialGroupsList",
+          "target": "MaterialGroupsList"
         }
       ],
       "targets": {
-        "SalesList": {
+        "SpendList": {
           "type": "Component",
-          "id": "SalesList",
+          "id": "SpendList",
           "name": "sap.fe.templates.ListReport",
           "options": {
             "settings": {
-              "contextPath": "/Sales",
+              "contextPath": "/PurchaseOrderSet",
               "variantManagement": "None",
               "initialLoad": "Enabled",
               "views": {
@@ -105,20 +105,20 @@
             }
           }
         },
-        "CategoriesList": {
+        "MaterialGroupsList": {
           "type": "Component",
-          "id": "CategoriesList",
+          "id": "MaterialGroupsList",
           "name": "sap.fe.templates.ListReport",
           "options": {
             "settings": {
-              "contextPath": "/Categories",
+              "contextPath": "/MaterialGroupSet",
               "variantManagement": "None",
               "initialLoad": "Enabled",
               "controlConfiguration": {
                 "@com.sap.vocabularies.UI.v1.LineItem": {
                   "tableSettings": {
                     "type": "TreeTable",
-                    "hierarchyQualifier": "CategoriesHierarchy"
+                    "hierarchyQualifier": "MaterialGroupHierarchy"
                   }
                 }
               }

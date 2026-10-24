@@ -20,7 +20,7 @@ Not affiliated with or endorsed by SAP.
 - **Test in CI.** Run your app's OPA or e2e tests against the mock, as this repo's CI does.
 - **Move an app from V2 to V4.** Both protocols share one data store, so a V2 and a V4 app show the same data side by side.
 - **Build draft apps.** Create, Edit, Save and Discard work as on a CAP or RAP backend.
-- **Build analytical apps.** Charts, grouped tables with totals and tree tables get their aggregates and hierarchies from the mock.
+- **Build analytical apps.** Charts and grouped tables with totals get their aggregates from the mock, and tree tables their hierarchies.
 - **Demo or teach** with predictable data that a restart resets.
 - **Start your own project** from it. It's a GitHub template, see [below](#start-a-project-from-it).
 
@@ -32,14 +32,14 @@ You need Docker and `make` (see [Requirements](#requirements)).
 make start-compose   # make stop-compose stops it
 ```
 
-| App                 | URL                              | What it shows                                                                                                          |
-| ------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Purchase orders, V2 | http://localhost:8080/index.html | A List Report and Object Page, with an Approve action                                                                  |
-| Purchase orders, V4 | http://localhost:8081/index.html | The same app on V4 (`sap.fe`), on the same data                                                                        |
-| Draft sample        | http://localhost:8082/index.html | Create, Edit, Save and Discard ([booksapp](frontend/booksapp/README.md))                                               |
-| Analytics sample    | http://localhost:8083/index.html | A chart above a grouped table with totals, and a tree table at `#Categories` ([salesapp](frontend/salesapp/README.md)) |
+| App                 | URL                              | What it shows                                                                                                                                                                               |
+| ------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purchase orders, V2 | http://localhost:8080/index.html | A draft-enabled List Report and Object Page: Create, Edit, Save and Discard, and Approve                                                                                                    |
+| Purchase orders, V4 | http://localhost:8081/index.html | The same app on V4 (`sap.fe`), on the same data                                                                                                                                             |
+| Analytics sample    | http://localhost:8082/index.html | An Analytical List Page on the same orders: a chart above a grouped table with totals, and a tree table of material groups at `#MaterialGroupSet` ([spendapp](frontend/spendapp/README.md)) |
+| Draft sample        | http://localhost:8083/index.html | Create, Edit, Save and Discard ([booksapp](frontend/booksapp/README.md))                                                                                                                    |
 
-The purchase order service is at http://localhost:3000/odata/v2/PurchaseOrderSrv/ and http://localhost:3000/odata/v4/PurchaseOrderSrv/. Each sample has its own server, reached through its app: http://localhost:8082/odata/v4/BooksSrv/ and http://localhost:8083/odata/v4/SalesSrv/.
+The purchase order apps and the analytics sample share one server, at http://localhost:3000/odata/v2/PurchaseOrderSrv/ and http://localhost:3000/odata/v4/PurchaseOrderSrv/: approve an order in the V2 app, and the V4 app shows it as approved while the analytics chart moves its value from Open to Approved. The draft sample has its own server, reached through its app: http://localhost:8083/odata/v4/BooksSrv/.
 
 Purchase orders reset on every restart. The draft sample keeps its books in PostgreSQL, so they survive one; `make reset-books` goes back to the sample data ([Its data](models/BooksSrv/README.md#its-data)). To run without a sample, see [Without a sample](docs/template.md#without-a-sample).
 
@@ -48,8 +48,8 @@ Purchase orders reset on every restart. The draft sample keeps its books in Post
 `make odata-up` starts just the OData server, and `make odata-down` stops it:
 
 ```sh
-curl "http://localhost:3000/odata/v2/PurchaseOrderSrv/PurchaseOrderSet('4500000001')?\$expand=Items"
-curl "http://localhost:3000/odata/v4/PurchaseOrderSrv/PurchaseOrderSet('4500000001')?\$expand=Items(\$select=ItemPosition,Material)"
+curl "http://localhost:3000/odata/v2/PurchaseOrderSrv/PurchaseOrderSet(PurchaseOrderId='4500000001',IsActiveEntity=true)?\$expand=Items"
+curl "http://localhost:3000/odata/v4/PurchaseOrderSrv/PurchaseOrderSet(PurchaseOrderId='4500000001',IsActiveEntity=true)?\$expand=Items(\$select=ItemPosition,Material)"
 ```
 
 Without Docker, `make start-odata` runs the server with `npx` (Node.js 22 or later).
@@ -127,12 +127,12 @@ The backend is [odata-prova](https://github.com/jaravan/odata-prova), as its pub
 
 - Reads, writes, the common query options and `$batch`, on both protocols.
 - Actions and functions. A model's `config.json` can say what one changes: in the sample, Approve sets an order's status to Approved ([config.json](models/PurchaseOrderSrv/config.json)).
-- Draft, for services with `Common.DraftRoot` from CAP or RAP ([models/BooksSrv](models/BooksSrv/README.md)).
-- V4's `$apply`: aggregates for charts and grouped tables, and recursive hierarchies for tree tables ([models/SalesSrv](models/SalesSrv/README.md)).
+- Draft, for services with `Common.DraftRoot` from CAP or RAP: the purchase orders as RAP publishes them in V2 ([metadata.xml](models/PurchaseOrderSrv/metadata.xml)), and the books as CAP does in V4 ([models/BooksSrv](models/BooksSrv/README.md)). A new order gets the next number, `4500000061` after `4500000060`.
+- V4's `$apply`: aggregates for charts and grouped tables, and recursive hierarchies for tree tables, as the service declares them (`Aggregation.ApplySupported` and `RecursiveHierarchy` in [models/PurchaseOrderSrv/metadata.xml](models/PurchaseOrderSrv/metadata.xml)).
 - ETags, for entity sets with optimistic concurrency (`Core.OptimisticConcurrency`, or V2's `ConcurrencyMode="Fixed"`). A change with a stale one gets a `412` ([ETags](https://github.com/jaravan/odata-prova/blob/main/docs/odata-support.md#etags)).
 - Data in memory, or in a database. The draft sample's server keeps it in PostgreSQL (`books-db`), and runs two replicas on it on Kubernetes.
 
-The server has no business logic, so derived values aren't recalculated: deleting an item leaves its order's total as it was. SAP's fe-mockserver behaves the same unless you write hooks for it.
+The server has no business logic, so derived values aren't recalculated: deleting an item leaves its order's total as it was, and a new order has no total, and no status until it's approved. SAP's fe-mockserver behaves the same unless you write hooks for it.
 
 For quick UI work inside a single app, the fe-mockserver is still simpler (`yarn start-mock` in [frontend/poapp](frontend/poapp/)). odata-prova's [README](https://github.com/jaravan/odata-prova#readme) compares it with the fe-mockserver and CAP.
 
@@ -156,13 +156,13 @@ make k8s-up     # creates or reuses a local kind cluster and deploys; make k8s-d
 - [models](models/) - the services the server can serve, and the image that brings one into Kubernetes
 - [frontend/poapp](frontend/poapp/README.md) - the purchase order app on OData V2
 - [frontend/poappv4](frontend/poappv4/README.md) - the same app on OData V4 (`sap.fe`)
+- [frontend/spendapp](frontend/spendapp/README.md) - the analytics sample: an Analytical List Page on the purchase orders, on OData V4
 - [frontend/booksapp](frontend/booksapp/README.md) - the draft sample, on [models/BooksSrv](models/BooksSrv/README.md)
-- [frontend/salesapp](frontend/salesapp/README.md) - the analytics sample, on [models/SalesSrv](models/SalesSrv/README.md)
 - [k8s](k8s/) - Kustomize manifests: a base, the samples and the Gateway as components, and overlays ([docs/kubernetes.md](docs/kubernetes.md))
 
 ## Tests and CI
 
-On every push, CI runs the apps' OPA tests on `make start-compose`, and on a kind cluster through the NodePorts and through the Gateway ([e2e.yml](.github/workflows/e2e.yml)). The draft sample's tests go through Create, Edit, Save and Discard. The analytics sample's go through the chart, the grouped table and the tree table. kubeconform and kube-linter check the manifests ([manifests.yml](.github/workflows/manifests.yml)). The server's own tests run in [odata-prova](https://github.com/jaravan/odata-prova).
+On every push, CI runs the apps' OPA tests on `make start-compose`, and on a kind cluster through the NodePorts and through the Gateway ([e2e.yml](.github/workflows/e2e.yml)). The analytics sample's tests go through the chart, the grouped table and the tree table. The draft sample's go through Create, Edit, Save and Discard. kubeconform and kube-linter check the manifests ([manifests.yml](.github/workflows/manifests.yml)). The server's own tests run in [odata-prova](https://github.com/jaravan/odata-prova).
 
 To run the OPA tests against a running stack:
 

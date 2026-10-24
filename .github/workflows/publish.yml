@@ -27,6 +27,9 @@ jobs:
             context: frontend/poapp
           - name: po-fiori-app-v4
             context: frontend/poappv4
+          - name: spend-fiori-app
+            context: frontend/spendapp
+            sample: analytics
           - name: books-odata-model
             context: models
             model: BooksSrv
@@ -34,13 +37,6 @@ jobs:
           - name: books-fiori-app
             context: frontend/booksapp
             sample: draft
-          - name: sales-odata-model
-            context: models
-            model: SalesSrv
-            sample: analytics
-          - name: sales-fiori-app
-            context: frontend/salesapp
-            sample: analytics
     steps:
       - name: Check the version
         env:

@@ -14,5 +14,5 @@ resources:
   - gateway.yml
   - httproutes.yml
   # Remove a sample's route when you remove the sample
-  - httproute-draft.yml
   - httproute-analytics.yml
+  - httproute-draft.yml

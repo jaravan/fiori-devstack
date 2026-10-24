@@ -2,7 +2,7 @@
 
 specVersion: "3.1"
 metadata:
-  name: sales.salesapp
+  name: p2p.spendapp
 type: application
 server:
   customMiddleware:
@@ -16,7 +16,7 @@ server:
             - /test-resources
           url: https://ui5.sap.com
         backend:
-          # make start-odata MODEL=SalesSrv serves the analytics sample's model on this port
+          # make start-odata serves PurchaseOrderSrv on this port, as for the purchase order apps
           - path: /odata
             url: http://localhost:3000
     - name: fiori-tools-appreload

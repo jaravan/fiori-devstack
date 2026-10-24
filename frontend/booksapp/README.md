@@ -15,7 +15,7 @@ Kubernetes two replicas share it. `make reset-books` deletes what was saved and 
 | `yarn start` | odata-prova on `localhost:3000`: start it with `make start-odata MODEL=BooksSrv` | UI work against the mock backend |
 | `yarn build` | -                                                                      | builds `dist/`, which nginx serves |
 
-In Docker Compose (port 8082) and Kubernetes the app is served from `dist/` by nginx instead; see [nginx.conf](nginx.conf)
+In Docker Compose (port 8083) and Kubernetes the app is served from `dist/` by nginx instead; see [nginx.conf](nginx.conf)
 and the [root README](../../README.md).
 
 ## Where things are
