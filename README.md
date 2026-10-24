@@ -4,7 +4,7 @@
 [![manifests](https://github.com/jaravan/fiori-devstack/actions/workflows/manifests.yml/badge.svg)](https://github.com/jaravan/fiori-devstack/actions/workflows/manifests.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-![The models folder holds one folder per service, each with its metadata.xml and data; make start-compose starts the OData servers on them, plus the Fiori Elements apps; the V2 app opens an open purchase order and approves it, and the V4 app shows the same order as approved; the draft sample creates a book; the analytics sample shows revenue by category in a chart above a table grouped by region, then a category tree](img/hero.gif)
+![The models folder holds one folder per service, each with its metadata.xml and data; make start-compose starts the OData servers on them, plus the Fiori Elements apps; the analytics sample charts the order value by status; the V2 app lists the open purchase orders and edits one, and the list shows it as a draft until it's saved; then the order is approved; the V4 app shows the same order as approved, with its new quantity; the analytics chart has moved its value from Open to Approved; then the material groups' tree table](img/hero.gif)
 
 A local Fiori development environment: a mock OData backend and Fiori Elements apps, running as containers on Docker Compose or Kubernetes. Bring your own service and app. No SAP system, BTP account or VPN needed.
 
@@ -138,7 +138,7 @@ For quick UI work inside a single app, the fe-mockserver is still simpler (`yarn
 
 ## On Kubernetes
 
-![make k8s-up creates a local kind cluster and deploys the OData servers and the Fiori apps; kubectl shows the running pods and NodePort Services; the V2 app on localhost:8080 lists the purchase orders, the V4 app on localhost:8081 opens one, the draft sample on 8082 opens a book, and the analytics sample on 8083 shows its chart and grouped table](img/stack.gif)
+![make k8s-up creates a local kind cluster and deploys the OData servers and the Fiori apps; kubectl shows the running pods and NodePort Services; the V2 app on localhost:8080 lists the purchase orders, the V4 app on localhost:8081 opens one, and the analytics sample on 8082 shows its chart and grouped table](img/stack.gif)
 
 ```sh
 make k8s-up     # creates or reuses a local kind cluster and deploys; make k8s-down deletes it
