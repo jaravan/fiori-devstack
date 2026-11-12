@@ -1,4 +1,4 @@
-.PHONY: odata-up odata-down mock-data start-odata start-poapp start-compose stop-compose reset-books k8s-images k8s-deploy k8s-gateway-controller k8s-clean k8s-up k8s-down opa
+.PHONY: odata-up odata-down mock-data start-odata start-poapp start-compose stop-compose reset-books k8s-images k8s-deploy k8s-gateway-controller k8s-clean k8s-up k8s-down opa add-app
 
 PORT ?= 3000
 APP_PORT ?= 8080
@@ -65,6 +65,20 @@ MINIKUBE_BUILD := minikube image build -t po-fiori-app:1.0.0 frontend/poapp \
 	$(foreach s,$(SERVER_SAMPLES),&& minikube image build -t $($(s)_PREFIX)-odata-model:1.0.0 --build-opt=opt=build-arg:MODEL=$($(s)_MODEL) models)
 # The OPA test runner of make opa
 UI5_TEST_RUNNER_VERSION ?= 5.14.2
+# The apps added with make add-app, as <folder>:<port>. Each is frontend/<folder>, in the container
+# and Service <folder without its "app" ending>-fiori-app, on localhost:<port> on Docker and kind,
+# and <folder>.localhost:8090 through the Gateway. make add-app appends to this line.
+ADDED_APPS :=
+added_folder = $(word 1,$(subst :, ,$(1)))
+added_port = $(word 2,$(subst :, ,$(1)))
+added_service = $(patsubst %-,%,$(patsubst %app,%,$(call added_folder,$(1))))-fiori-app
+IMAGES += $(foreach a,$(ADDED_APPS),$(call added_service,$(a)):1.0.0)
+MINIKUBE_BUILD += $(foreach a,$(ADDED_APPS),&& minikube image build -t $(call added_service,$(a)):1.0.0 frontend/$(call added_folder,$(a)))
+# The added apps with OPA tests, for make opa
+ADDED_OPA = $(foreach a,$(ADDED_APPS),$(if $(wildcard frontend/$(call added_folder,$(a))/webapp/test/integration/opaTests.qunit.html),$(a)))
+# make add-app runs in it, so it needs only Docker. Keep in sync with NODE_IMAGE in the apps'
+# Dockerfiles.
+ADD_APP_NODE_IMAGE ?= node:24.22.0-alpine3.24@sha256:44fce696f38ba8c987c4db89954051000bbd05ffd8d8659ba15ed4a8602e937f
 
 # Only the OData server, on Docker
 odata-up:
@@ -98,6 +112,7 @@ start-compose:
 	@echo "Fiori app V2: http://localhost:$(APP_PORT)/index.html"
 	@echo "Fiori app V4: http://localhost:$(APP_V4_PORT)/index.html"
 	$(if $(SAMPLES),@printf '%-13s http://localhost:%s/%s\n' $(foreach s,$(SAMPLES),"$($(s)_NAME):" $($(s)_PORT) '$($(s)_PAGE)'))
+	$(if $(ADDED_APPS),@printf '%-13s http://localhost:%s/\n' $(foreach a,$(ADDED_APPS),"$(call added_folder,$(a)):" $(call added_port,$(a))))
 	@echo "OData V2:     http://localhost:$(PORT)/odata/v2/$(MODEL)/"
 	@echo "OData V4:     http://localhost:$(PORT)/odata/v4/$(MODEL)/"
 
@@ -146,6 +161,8 @@ k8s-deploy:
 	  echo "Fiori PO app V4: kubectl -n $(NS) port-forward svc/po-fiori-app-v4 $(APP_V4_PORT):8080, then http://localhost:$(APP_V4_PORT)/index.html"; \
 	  $(if $(SAMPLES),printf '%-16s kubectl -n $(NS) port-forward svc/%s-fiori-app %s:8080$(comma) then http://localhost:%s/%s\n' \
 	    $(foreach s,$(SAMPLES),"$($(s)_NAME):" $($(s)_PREFIX) $($(s)_PORT) $($(s)_PORT) '$($(s)_PAGE)');) \
+	  $(if $(ADDED_APPS),printf '%-16s kubectl -n $(NS) port-forward svc/%s %s:8080$(comma) then http://localhost:%s/\n' \
+	    $(foreach a,$(ADDED_APPS),"$(call added_folder,$(a)):" $(call added_service,$(a)) $(call added_port,$(a)) $(call added_port,$(a)));) \
 	fi
 
 # The stack on a local kind cluster, created once and reused. The apps are on localhost through
@@ -165,18 +182,21 @@ ifdef GATEWAY
 	@echo "  Fiori PO app:    http://poapp.localhost:8090/index.html"
 	@echo "  Fiori PO app V4: http://poappv4.localhost:8090/index.html"
 	$(if $(SAMPLES),@printf '  %-16s http://%sapp.localhost:8090/%s\n' $(foreach s,$(SAMPLES),"$($(s)_NAME):" $($(s)_PREFIX) '$($(s)_PAGE)'))
+	$(if $(ADDED_APPS),@printf '  %-16s http://%s.localhost:8090/\n' $(foreach a,$(ADDED_APPS),"$(call added_folder,$(a)):" $(call added_folder,$(a))))
 	@echo "  OData:           http://odata.localhost:8090/odata/v4/$(MODEL)/"
 	@echo "Directly:"
 	@echo "  Launchpad:       http://localhost:8084/"
 	@echo "  Fiori PO app:    http://localhost:8080/index.html"
 	@echo "  Fiori PO app V4: http://localhost:8081/index.html"
 	$(if $(SAMPLES),@printf '  %-16s http://localhost:%s/%s\n' $(foreach s,$(SAMPLES),"$($(s)_NAME):" $($(s)_KIND_PORT) '$($(s)_PAGE)'))
+	$(if $(ADDED_APPS),@printf '  %-16s http://localhost:%s/\n' $(foreach a,$(ADDED_APPS),"$(call added_folder,$(a)):" $(call added_port,$(a))))
 else
 	$(MAKE) --no-print-directory k8s-deploy OVERLAY=nodeport
 	@echo "Launchpad:       http://localhost:8084/"
 	@echo "Fiori PO app:    http://localhost:8080/index.html"
 	@echo "Fiori PO app V4: http://localhost:8081/index.html"
 	$(if $(SAMPLES),@printf '%-16s http://localhost:%s/%s\n' $(foreach s,$(SAMPLES),"$($(s)_NAME):" $($(s)_KIND_PORT) '$($(s)_PAGE)'))
+	$(if $(ADDED_APPS),@printf '%-16s http://localhost:%s/\n' $(foreach a,$(ADDED_APPS),"$(call added_folder,$(a)):" $(call added_port,$(a))))
 endif
 
 k8s-down:
@@ -193,10 +213,20 @@ k8s-clean:
 # GATEWAY=1 goes through the Gateway of make k8s-up GATEWAY=1.
 ifdef GATEWAY
 OPA_APPS := http://poapp.localhost:8090 http://poappv4.localhost:8090 \
-	$(foreach s,$(SAMPLES),http://$($(s)_PREFIX)app.localhost:8090)
+	$(foreach s,$(SAMPLES),http://$($(s)_PREFIX)app.localhost:8090) \
+	$(foreach a,$(ADDED_OPA),http://$(call added_folder,$(a)).localhost:8090)
 else
-OPA_APPS = http://localhost:$(APP_PORT) http://localhost:$(APP_V4_PORT) $(foreach s,$(SAMPLES),http://localhost:$($(s)_PORT))
+OPA_APPS = http://localhost:$(APP_PORT) http://localhost:$(APP_V4_PORT) $(foreach s,$(SAMPLES),http://localhost:$($(s)_PORT)) \
+	$(foreach a,$(ADDED_OPA),http://localhost:$(call added_port,$(a)))
 endif
 opa:
 	npx --yes ui5-test-runner@$(UI5_TEST_RUNNER_VERSION) --ci \
 	  $(foreach a,$(OPA_APPS),--url $(a)/test/integration/opaTests.qunit.html)
+
+# Adds the Fiori app in frontend/$(APP) to the stack, as is: Compose, Kubernetes, the Gateway, CI
+# and the launchpad's tiles (scripts/add-app.mjs). Gives the app a Dockerfile and nginx.conf if it
+# has none. HOST_PORT picks its port on localhost, else it gets the next free one.
+add-app:
+	@test -n "$(APP)" || { echo "Usage: make add-app APP=<folder under frontend/> [HOST_PORT=<port>]"; exit 1; }
+	@docker run --rm --user "$$(id -u):$$(id -g)" -v "$(CURDIR):/repo" -w /repo $(ADD_APP_NODE_IMAGE) \
+	  node scripts/add-app.mjs "$(APP)" $(HOST_PORT)

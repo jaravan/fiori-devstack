@@ -58,7 +58,7 @@ jobs:
 
       - run: make k8s-gateway-controller
 
-      # k8s/kind-config.yml maps the overlay's NodePorts to 8080-8084 and 8090
+      # k8s/kind-config.yml maps the overlay's NodePorts to localhost
       - run: make k8s-deploy OVERLAY=nodeport-gateway
 
       - name: Wait for the Gateway
