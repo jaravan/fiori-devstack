@@ -139,6 +139,34 @@ services:
       # Check every second while starting, so --wait returns quickly
       start_interval: 1s
     restart: unless-stopped
+  fiori-launchpad:
+    build: ./frontend/launchpad
+    image: fiori-launchpad:1.0.0
+    # A sandbox launchpad with every app that's on as a tile: its nginx proxies each app's
+    # container, and the app's OData calls through it (frontend/launchpad/index.html)
+    ports:
+      - "${LAUNCHPAD_PORT:-8084}:8080"
+    depends_on:
+      po-fiori-app:
+        condition: service_healthy
+      po-fiori-app-v4:
+        condition: service_healthy
+      # The samples, when their profile is on
+      spend-fiori-app:
+        condition: service_healthy
+        required: false
+      books-fiori-app:
+        condition: service_healthy
+        required: false
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+      # Check every second while starting, so --wait returns quickly
+      start_interval: 1s
+    restart: unless-stopped
 
 volumes:
   books-db-data:

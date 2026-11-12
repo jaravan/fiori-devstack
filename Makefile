@@ -6,6 +6,8 @@ APP_V4_PORT ?= 8081
 # The analytics and draft samples' apps
 APP_SPEND_PORT ?= 8082
 APP_BOOKS_PORT ?= 8083
+# The launchpad, with every app as a tile
+LAUNCHPAD_PORT ?= 8084
 # MODEL, ODATA_PROVA_VERSION and COMPOSE_PROFILES, shared with Compose
 include .env
 # The samples that are on, from COMPOSE_PROFILES. Per sample:
@@ -89,7 +91,9 @@ start-poapp:
 start-compose:
 	@docker compose build -q
 	@MODEL=$(MODEL) MOCK_ROWS=$(MOCK_ROWS) PORT=$(PORT) APP_PORT=$(APP_PORT) APP_V4_PORT=$(APP_V4_PORT) \
-	  APP_SPEND_PORT=$(APP_SPEND_PORT) APP_BOOKS_PORT=$(APP_BOOKS_PORT) docker compose up -d --wait
+	  APP_SPEND_PORT=$(APP_SPEND_PORT) APP_BOOKS_PORT=$(APP_BOOKS_PORT) LAUNCHPAD_PORT=$(LAUNCHPAD_PORT) \
+	  docker compose up -d --wait
+	@echo "Launchpad:    http://localhost:$(LAUNCHPAD_PORT)/"
 	@echo "Fiori app V2: http://localhost:$(APP_PORT)/index.html"
 	@echo "Fiori app V4: http://localhost:$(APP_V4_PORT)/index.html"
 	$(if $(SAMPLES),@printf '%-13s http://localhost:%s/%s\n' $(foreach s,$(SAMPLES),"$($(s)_NAME):" $($(s)_PORT) '$($(s)_PAGE)'))

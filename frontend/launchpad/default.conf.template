@@ -1,0 +1,56 @@
+# Rendered by the image's entrypoint at start (Dockerfile), which fills in the environment
+# variables NGINX_LOCAL_RESOLVERS and SERVICE_DOMAIN. nginx's own variables are left alone.
+
+# The other containers are looked up on each request, not at start: a sample that's off doesn't
+# stop nginx, its app just answers 502 (and index.html shows no tile for it). A restarted
+# container is found again within valid=.
+resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
+
+server {
+    listen 8080;
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    set $po_odata po-odata-server${SERVICE_DOMAIN};
+
+    location = /healthz {
+        access_log off;
+        return 200 "ok\n";
+    }
+
+    # /apps/<service>/ is the app container or Service of that name, on port 8080: nothing to
+    # add here for a new app. Only names with fiori-app in them, so this proxies nothing else.
+    # The app's OData calls come here too (index.html rewrites them), and its own nginx sends
+    # them on to its server.
+    location ~ ^/apps/(?<app_service>[a-z0-9-]*fiori-app[a-z0-9-]*)(?<app_path>/.*)$ {
+        rewrite ^ $app_path break;
+        proxy_pass http://$app_service${SERVICE_DOMAIN}:8080;
+        proxy_set_header Host $host;
+    }
+
+    # Any OData call index.html didn't rewrite (a URI not in a manifest's dataSources): the
+    # server of MODEL
+    location /odata/ {
+        proxy_pass http://$po_odata:3000;
+        proxy_set_header Host $host;
+    }
+
+    # One UI5 for every app: keep the version in sync with the apps' nginx.conf and
+    # minUI5Version in their manifest.json
+    location /resources/ {
+        proxy_ssl_server_name on;
+        proxy_pass https://ui5.sap.com/1.152.0/resources/;
+    }
+
+    location /test-resources/ {
+        proxy_ssl_server_name on;
+        proxy_pass https://ui5.sap.com/1.152.0/test-resources/;
+    }
+
+    location / {
+        add_header Cache-Control "no-cache";
+        try_files $uri $uri/ =404;
+    }
+}

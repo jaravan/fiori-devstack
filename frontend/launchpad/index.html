@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fiori devstack launchpad</title>
+
+  <!-- A sandbox launchpad with every app as a tile, for development and demos only.
+       apps.json lists the apps' containers (Compose services, Kubernetes Services), in tile order:
+       adding an app's name there is all it takes. Each app comes from its own container through
+       this nginx, at /apps/<service>/ (default.conf.template), with its files unchanged. -->
+  <script>
+    (function () {
+      // Where each app's OData calls go: its absolute data source URIs (/odata/v4/YourSrv/,
+      // /sap/opu/odata/sap/YourSrv/) through its own container, whose nginx knows its server.
+      // Longest first.
+      var routes = [];
+
+      function rewrite(url) {
+        if (typeof url !== "string" || !routes.length) {
+          return url;
+        }
+        var parsed = new URL(url, location.href);
+        if (parsed.origin !== location.origin) {
+          return url;
+        }
+        for (var i = 0; i < routes.length; i++) {
+          var prefix = routes[i].prefix;
+          if (parsed.pathname === prefix || parsed.pathname.indexOf(prefix + "/") === 0) {
+            return routes[i].base + parsed.pathname.slice(1) + parsed.search + parsed.hash;
+          }
+        }
+        return url;
+      }
+
+      // UI5's OData models call XMLHttpRequest; fetch for anything else
+      var open = XMLHttpRequest.prototype.open;
+      XMLHttpRequest.prototype.open = function (method, url) {
+        var args = Array.prototype.slice.call(arguments);
+        args[1] = rewrite(url instanceof URL ? url.href : url);
+        return open.apply(this, args);
+      };
+      var originalFetch = window.fetch;
+      window.fetch = function (input, init) {
+        if (typeof input === "string" || input instanceof URL) {
+          input = rewrite(String(input));
+        }
+        return originalFetch.call(this, input, init);
+      };
+
+      function getJson(url) {
+        return originalFetch(url, { cache: "no-store" }).then(function (response) {
+          return response.ok ? response.json() : null;
+        });
+      }
+
+      // {{key}} in a title, from the app's i18n bundle (sap.app.i18n), as a launchpad resolves it
+      function getTexts(base, sapApp) {
+        if (JSON.stringify([sapApp.title, sapApp.description, sapApp.crossNavigation]).indexOf("{{") < 0) {
+          return Promise.resolve({});
+        }
+        var i18n = sapApp.i18n && (sapApp.i18n.bundleUrl || sapApp.i18n);
+        if (typeof i18n !== "string") {
+          i18n = "i18n/i18n.properties";
+        }
+        return originalFetch(base + i18n, { cache: "no-store" })
+          .then(function (response) { return response.ok ? response.text() : ""; })
+          .then(function (text) {
+            var texts = {};
+            text.split(/\r?\n/).forEach(function (line) {
+              var match = /^\s*([^#!=:\s][^=:]*?)\s*[=:]\s*(.*)$/.exec(line);
+              if (match) {
+                texts[match[1]] = match[2];
+              }
+            });
+            return texts;
+          });
+      }
+
+      // The app's tiles: from the inbounds in its manifest.json (sap.app.crossNavigation) if it
+      // has any, else one from its title and description. None when its container doesn't
+      // answer (a sample that's off).
+      function getApp(service) {
+        var base = "/apps/" + service + "/";
+        return getJson(base + "manifest.json").then(function (manifest) {
+          var sapApp = manifest && manifest["sap.app"];
+          if (!sapApp) {
+            return null;
+          }
+          var dataSources = sapApp.dataSources || {};
+          var appRoutes = [];
+          Object.keys(dataSources).forEach(function (key) {
+            var uri = dataSources[key].uri;
+            if (typeof uri === "string" && uri.charAt(0) === "/") {
+              appRoutes.push({ prefix: uri.split("?")[0].replace(/\/+$/, ""), base: base });
+            }
+          });
+          return getTexts(base, sapApp).then(function (texts) {
+            function text(value) {
+              return (value || "").replace(/\{\{([^}]+)\}\}/g, function (all, key) {
+                return key in texts ? texts[key] : all;
+              });
+            }
+            var inbounds = (sapApp.crossNavigation && sapApp.crossNavigation.inbounds) || {
+              display: {
+                semanticObject: sapApp.id.replace(/\W/g, "_"),
+                action: "display",
+                subTitle: sapApp.description
+              }
+            };
+            var tiles = Object.keys(inbounds).map(function (key) {
+              var inbound = inbounds[key];
+              return {
+                intent: inbound.semanticObject + "-" + inbound.action,
+                title: text(inbound.title || sapApp.title) || sapApp.id,
+                description: text(inbound.subTitle),
+                component: sapApp.id,
+                url: base
+              };
+            });
+            return { tiles: tiles, routes: appRoutes };
+          });
+        }).catch(function () { return null; });
+      }
+
+      // Scripts added in order, as if they were in the page: sandbox.js must read the config
+      // below before UI5 starts
+      function load(src, attributes, onload) {
+        var script = document.createElement("script");
+        script.src = src;
+        script.async = false;
+        Object.keys(attributes).forEach(function (name) {
+          script.setAttribute(name, attributes[name]);
+        });
+        if (onload) {
+          script.onload = onload;
+        }
+        document.head.appendChild(script);
+      }
+
+      getJson("/apps.json").then(function (services) {
+        return Promise.all((services || []).map(getApp));
+      }).then(function (apps) {
+        apps = apps.filter(Boolean);
+        // Apps on the same service path share its server: the first one's container (in
+        // apps.json order) serves it
+        var seen = {};
+        routes = [].concat.apply([], apps.map(function (app) { return app.routes; }))
+          .filter(function (route) {
+            return seen[route.prefix] ? false : (seen[route.prefix] = true);
+          })
+          .sort(function (a, b) { return b.prefix.length - a.prefix.length; });
+
+        var applications = {};
+        apps.forEach(function (app) {
+          app.tiles.forEach(function (tile) {
+            applications[tile.intent] = {
+              title: tile.title,
+              description: tile.description,
+              additionalInformation: "SAPUI5.Component=" + tile.component,
+              applicationType: "URL",
+              url: tile.url
+            };
+          });
+        });
+
+        window["sap-ushell-config"] = {
+          defaultRenderer: "fiori2",
+          renderers: {
+            fiori2: { componentData: { config: { search: "hidden", enableSearch: false } } }
+          },
+          applications: applications
+        };
+
+        load("/test-resources/sap/ushell/bootstrap/sandbox.js", { id: "sap-ushell-bootstrap" });
+        // data-sap-ui-frameOptions="allow" is not secure: test environments only
+        load("/resources/sap-ui-core.js", {
+          id: "sap-ui-bootstrap",
+          "data-sap-ui-libs": "sap.m,sap.ui.core,sap.ushell",
+          "data-sap-ui-async": "true",
+          "data-sap-ui-preload": "async",
+          "data-sap-ui-theme": "sap_horizon",
+          "data-sap-ui-compatVersion": "edge",
+          "data-sap-ui-language": "en",
+          "data-sap-ui-frameOptions": "allow"
+        }, function () {
+          sap.ui.getCore().attachInit(function () {
+            sap.ushell.Container.createRenderer(true).then(function (renderer) {
+              renderer.placeAt("content");
+            });
+          });
+        });
+      });
+    })();
+  </script>
+</head>
+<body class="sapUiBody sapUiSizeCompact" id="content">
+</body>
+</html>
