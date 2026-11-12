@@ -38,6 +38,7 @@ make start-compose   # make stop-compose stops it
 | Purchase orders, V4 | http://localhost:8081/index.html                         | The same app on V4 (`sap.fe`), on the same data                                                                                                                                             |
 | Analytics sample    | http://localhost:8082/index.html                         | An Analytical List Page on the same orders: a chart above a grouped table with totals, and a tree table of material groups at `#MaterialGroupSet` ([spendapp](frontend/spendapp/README.md)) |
 | Draft sample        | http://localhost:8083/test/flpSandbox.html#booksapp-tile | Create, Edit, Save and Discard, in a sandbox launchpad so leaving an edited draft asks Save / Keep Draft / Discard Draft ([booksapp](frontend/booksapp/README.md))                          |
+| Launchpad           | http://localhost:8084/                                   | Every app above as a tile, each opening the app from its own container ([Add an app](docs/adding-an-app.md#the-launchpad))                                                                  |
 
 The purchase order apps and the analytics sample share one server, at http://localhost:3000/odata/v2/PurchaseOrderSrv/ and http://localhost:3000/odata/v4/PurchaseOrderSrv/: approve an order in the V2 app, and the V4 app shows it as approved while the analytics chart moves its value from Open to Approved. The draft sample has its own server, reached through its app: http://localhost:8083/odata/v4/BooksSrv/.
 
@@ -59,7 +60,7 @@ Without Docker, `make start-odata` runs the server with `npx` (Node.js 22 or lat
 - [Docker](https://docs.docker.com/get-started/get-docker/): Engine 25 or later with Compose 2.20.2 or later. Any recent Docker Desktop has both.
 - `make`. On Windows, use WSL, since the Makefile needs a POSIX shell.
 - Internet access, for the apps: they load UI5 from SAP's CDN. The OData server works offline.
-- Free ports 3000 and 8080 to 8083.
+- Free ports 3000 and 8080 to 8084.
 - For Kubernetes only: [`kubectl`](https://kubernetes.io/docs/tasks/tools/) and [kind](https://kind.sigs.k8s.io/docs/user/quick-start/#installation).
 - To run the server or the apps without Docker only: Node.js 22 with Corepack.
 
@@ -117,6 +118,16 @@ backend:
 - The server also sends CORS headers, so apps can call it directly.
 - The server serves only the service and its `$metadata`. Annotations from the system's catalog service (an `IWFND/CATALOGSERVICE` data source in `manifest.json`) aren't available. Annotation files in the app work as usual.
 
+## Add an app
+
+Put a Fiori app in a folder under `frontend/`, as it is, and run:
+
+```sh
+make add-app APP=yourapp
+```
+
+It adds the app to Compose, Kubernetes, the Gateway and CI, and as a tile in the launchpad. The app needs no changes and keeps its own URL. [docs/adding-an-app.md](docs/adding-an-app.md) covers what it needs and what it changes.
+
 ## Start a project from it
 
 This repo is a GitHub template. **Use this template** gives you a copy to swap the sample service and apps for yours. You keep the Compose and Kubernetes setup, and the CI that runs your app's OPA tests on both. [docs/template.md](docs/template.md) walks through it.
@@ -158,6 +169,8 @@ make k8s-up     # creates or reuses a local kind cluster and deploys; make k8s-d
 - [frontend/poappv4](frontend/poappv4/README.md) - the same app on OData V4 (`sap.fe`)
 - [frontend/spendapp](frontend/spendapp/README.md) - the analytics sample: an Analytical List Page on the purchase orders, on OData V4
 - [frontend/booksapp](frontend/booksapp/README.md) - the draft sample, on [models/BooksSrv](models/BooksSrv/README.md)
+- [frontend/launchpad](frontend/launchpad/) - the launchpad, with every app as a tile ([docs/adding-an-app.md](docs/adding-an-app.md))
+- [scripts/add-app.mjs](scripts/add-app.mjs) - `make add-app`, which adds an app to the stack
 - [k8s](k8s/) - Kustomize manifests: a base, the samples and the Gateway as components, and overlays ([docs/kubernetes.md](docs/kubernetes.md))
 
 ## Tests and CI
