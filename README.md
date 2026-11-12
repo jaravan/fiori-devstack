@@ -32,12 +32,12 @@ You need Docker and `make` (see [Requirements](#requirements)).
 make start-compose   # make stop-compose stops it
 ```
 
-| App                 | URL                              | What it shows                                                                                                                                                                               |
-| ------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Purchase orders, V2 | http://localhost:8080/index.html | A draft-enabled List Report and Object Page: Create, Edit, Save and Discard, and Approve                                                                                                    |
-| Purchase orders, V4 | http://localhost:8081/index.html | The same app on V4 (`sap.fe`), on the same data                                                                                                                                             |
-| Analytics sample    | http://localhost:8082/index.html | An Analytical List Page on the same orders: a chart above a grouped table with totals, and a tree table of material groups at `#MaterialGroupSet` ([spendapp](frontend/spendapp/README.md)) |
-| Draft sample        | http://localhost:8083/index.html | Create, Edit, Save and Discard ([booksapp](frontend/booksapp/README.md))                                                                                                                    |
+| App                 | URL                                                      | What it shows                                                                                                                                                                               |
+| ------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purchase orders, V2 | http://localhost:8080/index.html                         | A draft-enabled List Report and Object Page: Create, Edit, Save and Discard, and Approve                                                                                                    |
+| Purchase orders, V4 | http://localhost:8081/index.html                         | The same app on V4 (`sap.fe`), on the same data                                                                                                                                             |
+| Analytics sample    | http://localhost:8082/index.html                         | An Analytical List Page on the same orders: a chart above a grouped table with totals, and a tree table of material groups at `#MaterialGroupSet` ([spendapp](frontend/spendapp/README.md)) |
+| Draft sample        | http://localhost:8083/test/flpSandbox.html#booksapp-tile | Create, Edit, Save and Discard, in a sandbox launchpad so leaving an edited draft asks Save / Keep Draft / Discard Draft ([booksapp](frontend/booksapp/README.md))                          |
 
 The purchase order apps and the analytics sample share one server, at http://localhost:3000/odata/v2/PurchaseOrderSrv/ and http://localhost:3000/odata/v4/PurchaseOrderSrv/: approve an order in the V2 app, and the V4 app shows it as approved while the analytics chart moves its value from Open to Approved. The draft sample has its own server, reached through its app: http://localhost:8083/odata/v4/BooksSrv/.
 

@@ -18,6 +18,11 @@ Kubernetes two replicas share it. `make reset-books` deletes what was saved and 
 In Docker Compose (port 8083) and Kubernetes the app is served from `dist/` by nginx instead; see [nginx.conf](nginx.conf)
 and the [root README](../../README.md).
 
+`yarn start` opens the app in a sandbox launchpad, [webapp/test/flpSandbox.html](webapp/test/flpSandbox.html); nginx
+serves it too, at `/test/flpSandbox.html#booksapp-tile`. Only there does leaving an edited draft with the shell's back
+button ask Save / Keep Draft / Discard Draft: Fiori Elements asks through the launchpad shell, so standalone
+(`index.html`) the draft is kept without asking.
+
 ## Where things are
 
 - [webapp/manifest.json](webapp/manifest.json) - data source, routing (the chapters table creates rows inline), and

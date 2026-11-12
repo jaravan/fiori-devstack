@@ -13,6 +13,7 @@ include .env
 #   MODEL      the model of its own OData server, if it has one (models/<MODEL>)
 #   PORT       its app's port on Docker; KIND_PORT the same on kind (k8s/kind-config.yml)
 #   NAME       its label in the URLs printed here
+#   PAGE       the page those URLs open
 comma := ,
 SAMPLES := $(subst $(comma), ,$(COMPOSE_PROFILES))
 # The samples with their own OData server
@@ -23,11 +24,15 @@ analytics_PREFIX := spend
 analytics_MODEL :=
 analytics_PORT = $(APP_SPEND_PORT)
 analytics_KIND_PORT := 8082
+analytics_PAGE := index.html
 draft_NAME := Draft sample
 draft_PREFIX := books
 draft_MODEL := BooksSrv
 draft_PORT = $(APP_BOOKS_PORT)
 draft_KIND_PORT := 8083
+# In a sandbox launchpad: only its shell lets Fiori Elements ask Save / Keep Draft / Discard Draft
+# when you leave an edited draft (frontend/booksapp/README.md)
+draft_PAGE := test/flpSandbox.html\#booksapp-tile
 # Generated rows per entity set without a data file (0: none). Docker and make mock-data only;
 # Kubernetes uses the server's default of 20.
 MOCK_ROWS ?= 20
@@ -87,7 +92,7 @@ start-compose:
 	  APP_SPEND_PORT=$(APP_SPEND_PORT) APP_BOOKS_PORT=$(APP_BOOKS_PORT) docker compose up -d --wait
 	@echo "Fiori app V2: http://localhost:$(APP_PORT)/index.html"
 	@echo "Fiori app V4: http://localhost:$(APP_V4_PORT)/index.html"
-	$(if $(SAMPLES),@printf '%-13s http://localhost:%s/index.html\n' $(foreach s,$(SAMPLES),"$($(s)_NAME):" $($(s)_PORT)))
+	$(if $(SAMPLES),@printf '%-13s http://localhost:%s/%s\n' $(foreach s,$(SAMPLES),"$($(s)_NAME):" $($(s)_PORT) '$($(s)_PAGE)'))
 	@echo "OData V2:     http://localhost:$(PORT)/odata/v2/$(MODEL)/"
 	@echo "OData V4:     http://localhost:$(PORT)/odata/v4/$(MODEL)/"
 
@@ -107,7 +112,7 @@ endif
 	  --filter label=com.docker.compose.volume=books-db-data); \
 	if [ -n "$$volume" ]; then docker volume rm $$volume; fi
 	@APP_BOOKS_PORT=$(APP_BOOKS_PORT) docker compose up -d --wait books-fiori-app
-	@echo "Draft sample: http://localhost:$(APP_BOOKS_PORT)/index.html, with the sample data"
+	@echo 'Draft sample: http://localhost:$(APP_BOOKS_PORT)/$(draft_PAGE), with the sample data'
 
 # Puts the images into the cluster of the current kubectl context. overlays/local never
 # pulls them.
@@ -133,8 +138,8 @@ k8s-deploy:
 	@if [ "$(OVERLAY)" = local ]; then \
 	  echo "Fiori PO app:    kubectl -n $(NS) port-forward svc/po-fiori-app $(APP_PORT):8080, then http://localhost:$(APP_PORT)/index.html"; \
 	  echo "Fiori PO app V4: kubectl -n $(NS) port-forward svc/po-fiori-app-v4 $(APP_V4_PORT):8080, then http://localhost:$(APP_V4_PORT)/index.html"; \
-	  $(if $(SAMPLES),printf '%-16s kubectl -n $(NS) port-forward svc/%s-fiori-app %s:8080$(comma) then http://localhost:%s/index.html\n' \
-	    $(foreach s,$(SAMPLES),"$($(s)_NAME):" $($(s)_PREFIX) $($(s)_PORT) $($(s)_PORT));) \
+	  $(if $(SAMPLES),printf '%-16s kubectl -n $(NS) port-forward svc/%s-fiori-app %s:8080$(comma) then http://localhost:%s/%s\n' \
+	    $(foreach s,$(SAMPLES),"$($(s)_NAME):" $($(s)_PREFIX) $($(s)_PORT) $($(s)_PORT) '$($(s)_PAGE)');) \
 	fi
 
 # The stack on a local kind cluster, created once and reused. The apps are on localhost through
@@ -152,17 +157,17 @@ ifdef GATEWAY
 	@echo "Through the Gateway:"
 	@echo "  Fiori PO app:    http://poapp.localhost:8090/index.html"
 	@echo "  Fiori PO app V4: http://poappv4.localhost:8090/index.html"
-	$(if $(SAMPLES),@printf '  %-16s http://%sapp.localhost:8090/index.html\n' $(foreach s,$(SAMPLES),"$($(s)_NAME):" $($(s)_PREFIX)))
+	$(if $(SAMPLES),@printf '  %-16s http://%sapp.localhost:8090/%s\n' $(foreach s,$(SAMPLES),"$($(s)_NAME):" $($(s)_PREFIX) '$($(s)_PAGE)'))
 	@echo "  OData:           http://odata.localhost:8090/odata/v4/$(MODEL)/"
 	@echo "Directly:"
 	@echo "  Fiori PO app:    http://localhost:8080/index.html"
 	@echo "  Fiori PO app V4: http://localhost:8081/index.html"
-	$(if $(SAMPLES),@printf '  %-16s http://localhost:%s/index.html\n' $(foreach s,$(SAMPLES),"$($(s)_NAME):" $($(s)_KIND_PORT)))
+	$(if $(SAMPLES),@printf '  %-16s http://localhost:%s/%s\n' $(foreach s,$(SAMPLES),"$($(s)_NAME):" $($(s)_KIND_PORT) '$($(s)_PAGE)'))
 else
 	$(MAKE) --no-print-directory k8s-deploy OVERLAY=nodeport
 	@echo "Fiori PO app:    http://localhost:8080/index.html"
 	@echo "Fiori PO app V4: http://localhost:8081/index.html"
-	$(if $(SAMPLES),@printf '%-16s http://localhost:%s/index.html\n' $(foreach s,$(SAMPLES),"$($(s)_NAME):" $($(s)_KIND_PORT)))
+	$(if $(SAMPLES),@printf '%-16s http://localhost:%s/%s\n' $(foreach s,$(SAMPLES),"$($(s)_NAME):" $($(s)_KIND_PORT) '$($(s)_PAGE)'))
 endif
 
 k8s-down:

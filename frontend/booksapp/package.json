@@ -15,7 +15,7 @@
     "@ui5/cli": "^4.0.0"
   },
   "scripts": {
-    "start": "fiori run --open \"index.html?sap-ui-xx-viewCache=false\"",
+    "start": "fiori run --open \"test/flpSandbox.html?sap-ui-xx-viewCache=false#booksapp-tile\"",
     "build": "ui5 build --config=ui5.yaml --clean-dest --dest dist"
   },
   "sapux": true,

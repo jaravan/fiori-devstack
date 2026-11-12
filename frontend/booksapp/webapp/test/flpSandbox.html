@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Books (draft) - launchpad sandbox</title>
+
+  <!-- The app inside a sandbox launchpad shell, for development and demos only. The shell's back
+       button is what lets Fiori Elements ask Save / Keep Draft / Discard Draft when you leave an
+       edited draft: standalone (index.html) there's no shell, so the draft is kept silently. -->
+  <script>
+    window["sap-ushell-config"] = {
+      defaultRenderer: "fiori2",
+      renderers: {
+        fiori2: { componentData: { config: { search: "hidden", enableSearch: false } } }
+      },
+      applications: {
+        "booksapp-tile": {
+          title: "Books",
+          description: "Books V4 App (draft)",
+          additionalInformation: "SAPUI5.Component=bookshop.booksapp",
+          applicationType: "URL",
+          url: "../"
+        }
+      }
+    };
+  </script>
+
+  <script src="../test-resources/sap/ushell/bootstrap/sandbox.js" id="sap-ushell-bootstrap"></script>
+  <!-- data-sap-ui-frameOptions="allow" is not secure: test environments only -->
+  <script id="sap-ui-bootstrap"
+    src="../resources/sap-ui-core.js"
+    data-sap-ui-libs="sap.m,sap.ui.core,sap.fe.templates,sap.ushell"
+    data-sap-ui-async="true"
+    data-sap-ui-preload="async"
+    data-sap-ui-theme="sap_horizon"
+    data-sap-ui-compatVersion="edge"
+    data-sap-ui-language="en"
+    data-sap-ui-resourceroots='{"bookshop.booksapp": "../"}'
+    data-sap-ui-frameOptions="allow">
+  </script>
+  <script>
+    sap.ui.getCore().attachInit(function () {
+      sap.ushell.Container.createRenderer(true).then(function (renderer) {
+        renderer.placeAt("content");
+      });
+    });
+  </script>
+</head>
+<body class="sapUiBody sapUiSizeCompact" id="content">
+</body>
+</html>
