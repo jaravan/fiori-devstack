@@ -27,6 +27,8 @@ jobs:
             context: frontend/poapp
           - name: po-fiori-app-v4
             context: frontend/poappv4
+          - name: fiori-launchpad
+            context: frontend/launchpad
           - name: spend-fiori-app
             context: frontend/spendapp
             sample: analytics
