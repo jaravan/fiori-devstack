@@ -21,6 +21,8 @@ resources:
   # The V2 and V4 apps, from the same manifests
   - fiori-app
   - fiori-app-v4
+  # Every app as a tile
+  - launchpad
 
 # The samples. Keep in sync with COMPOSE_PROFILES in .env. CI checks it.
 components:

@@ -49,7 +49,7 @@ KIND_NODE_IMAGE ?= kindest/node:v1.36.4
 NS := fiori
 # The images built here. Tags must match docker-compose.yml and k8s/base. The cluster pulls the
 # server image from GHCR itself.
-IMAGES := po-odata-model:1.0.0 po-fiori-app:1.0.0 po-fiori-app-v4:1.0.0 \
+IMAGES := po-odata-model:1.0.0 po-fiori-app:1.0.0 po-fiori-app-v4:1.0.0 fiori-launchpad:1.0.0 \
 	$(foreach s,$(SAMPLES),$($(s)_PREFIX)-fiori-app:1.0.0) \
 	$(foreach s,$(SERVER_SAMPLES),$($(s)_PREFIX)-odata-model:1.0.0)
 # Compose builds the apps. The model images are for Kubernetes only.
@@ -59,6 +59,7 @@ BUILD := docker compose build && docker build -q -t po-odata-model:1.0.0 --build
 # BuildKit takes build args as opt=build-arg:NAME=value.
 MINIKUBE_BUILD := minikube image build -t po-fiori-app:1.0.0 frontend/poapp \
 	&& minikube image build -t po-fiori-app-v4:1.0.0 frontend/poappv4 \
+	&& minikube image build -t fiori-launchpad:1.0.0 frontend/launchpad \
 	&& minikube image build -t po-odata-model:1.0.0 --build-opt=opt=build-arg:MODEL=$(MODEL) models \
 	$(foreach s,$(SAMPLES),&& minikube image build -t $($(s)_PREFIX)-fiori-app:1.0.0 frontend/$($(s)_PREFIX)app) \
 	$(foreach s,$(SERVER_SAMPLES),&& minikube image build -t $($(s)_PREFIX)-odata-model:1.0.0 --build-opt=opt=build-arg:MODEL=$($(s)_MODEL) models)
@@ -140,6 +141,7 @@ k8s-deploy:
 	kubectl -n $(NS) rollout status deployment/po-odata-server --timeout=360s
 	kubectl -n $(NS) rollout status statefulset,deployment -l app.kubernetes.io/part-of=fiori-devstack --timeout=180s
 	@if [ "$(OVERLAY)" = local ]; then \
+	  echo "Launchpad:       kubectl -n $(NS) port-forward svc/fiori-launchpad $(LAUNCHPAD_PORT):8080, then http://localhost:$(LAUNCHPAD_PORT)/"; \
 	  echo "Fiori PO app:    kubectl -n $(NS) port-forward svc/po-fiori-app $(APP_PORT):8080, then http://localhost:$(APP_PORT)/index.html"; \
 	  echo "Fiori PO app V4: kubectl -n $(NS) port-forward svc/po-fiori-app-v4 $(APP_V4_PORT):8080, then http://localhost:$(APP_V4_PORT)/index.html"; \
 	  $(if $(SAMPLES),printf '%-16s kubectl -n $(NS) port-forward svc/%s-fiori-app %s:8080$(comma) then http://localhost:%s/%s\n' \
@@ -159,16 +161,19 @@ ifdef GATEWAY
 	kubectl -n envoy-gateway-system wait deployment \
 	  -l gateway.envoyproxy.io/owning-gateway-name=fiori --for=condition=Available --timeout=3m
 	@echo "Through the Gateway:"
+	@echo "  Launchpad:       http://launchpad.localhost:8090/"
 	@echo "  Fiori PO app:    http://poapp.localhost:8090/index.html"
 	@echo "  Fiori PO app V4: http://poappv4.localhost:8090/index.html"
 	$(if $(SAMPLES),@printf '  %-16s http://%sapp.localhost:8090/%s\n' $(foreach s,$(SAMPLES),"$($(s)_NAME):" $($(s)_PREFIX) '$($(s)_PAGE)'))
 	@echo "  OData:           http://odata.localhost:8090/odata/v4/$(MODEL)/"
 	@echo "Directly:"
+	@echo "  Launchpad:       http://localhost:8084/"
 	@echo "  Fiori PO app:    http://localhost:8080/index.html"
 	@echo "  Fiori PO app V4: http://localhost:8081/index.html"
 	$(if $(SAMPLES),@printf '  %-16s http://localhost:%s/%s\n' $(foreach s,$(SAMPLES),"$($(s)_NAME):" $($(s)_KIND_PORT) '$($(s)_PAGE)'))
 else
 	$(MAKE) --no-print-directory k8s-deploy OVERLAY=nodeport
+	@echo "Launchpad:       http://localhost:8084/"
 	@echo "Fiori PO app:    http://localhost:8080/index.html"
 	@echo "Fiori PO app V4: http://localhost:8081/index.html"
 	$(if $(SAMPLES),@printf '%-16s http://localhost:%s/%s\n' $(foreach s,$(SAMPLES),"$($(s)_NAME):" $($(s)_KIND_PORT) '$($(s)_PAGE)'))

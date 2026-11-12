@@ -14,5 +14,7 @@ nodes:
         hostPort: 8082
       - containerPort: 30084 # books-fiori-app
         hostPort: 8083
+      - containerPort: 30086 # fiori-launchpad
+        hostPort: 8084
       - containerPort: 30090 # the Gateway (Envoy), with overlays/nodeport-gateway
         hostPort: 8090

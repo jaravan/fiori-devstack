@@ -17,6 +17,9 @@ images:
   - name: po-fiori-app-v4
     newName: ghcr.io/your-github-user/po-fiori-app-v4
     newTag: 1.0.0
+  - name: fiori-launchpad
+    newName: ghcr.io/your-github-user/fiori-launchpad
+    newTag: 1.0.0
   - name: spend-fiori-app
     newName: ghcr.io/your-github-user/spend-fiori-app
     newTag: 1.0.0

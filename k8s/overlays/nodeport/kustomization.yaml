@@ -39,6 +39,16 @@ patches:
         value: 30080
   - target:
       kind: Service
+      name: fiori-launchpad
+    patch: |-
+      - op: add
+        path: /spec/type
+        value: NodePort
+      - op: add
+        path: /spec/ports/0/nodePort
+        value: 30086
+  - target:
+      kind: Service
       name: spend-fiori-app
     patch: |-
       - op: add
