@@ -62,6 +62,7 @@ Nothing is written unless every file can be changed. If the script can't find it
 | `k8s/components/gateway/httproutes.yml`     | `<folder>.localhost` through the Gateway                              |
 | `k8s/overlays/published/kustomization.yaml` | Its image on GHCR                                                     |
 | `.github/workflows/publish.yml`             | Its image, published with the others                                  |
+| `.github/renovate.json5`                    | Its image, which Renovate skips since it's built here                 |
 | `frontend/launchpad/apps.json`              | Its tile                                                              |
 | `Makefile`                                  | `<folder>:<port>` in `ADDED_APPS`: its image, its URLs and `make opa` |
 
