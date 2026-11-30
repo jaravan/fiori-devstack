@@ -4,6 +4,7 @@
     "id": "bookshop.booksapp",
     "type": "application",
     "title": "Books",
+    "description": "Draft Editing",
     "applicationVersion": {
       "version": "1.0.0"
     },

@@ -4,6 +4,7 @@
     "id": "p2p.spendapp",
     "type": "application",
     "title": "Purchasing Spend",
+    "description": "Analytical List Page",
     "applicationVersion": {
       "version": "1.0.0"
     },
