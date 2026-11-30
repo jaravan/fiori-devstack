@@ -8,6 +8,7 @@
 //   k8s/overlays/nodeport/kustomization.yaml a NodePort, which k8s/kind-config.yml maps to <port>
 //   k8s/components/gateway/httproutes.yml    <folder>.localhost through the Gateway
 //   k8s/overlays/published/kustomization.yaml and .github/workflows/publish.yml: its image
+//   .github/renovate.json5                   its image, which Renovate skips
 //   frontend/launchpad/apps.json             its tile
 //   Makefile                                 <folder>:<port> in ADDED_APPS (images, URLs, make opa)
 // and, if the app has none, a Dockerfile, nginx.conf and .dockerignore in its folder.
@@ -307,6 +308,8 @@ append("k8s/overlays/published/kustomization.yaml", `  - name: ${service}
 `);
 insert(".github/workflows/publish.yml", "            context: frontend/launchpad\n",
   `          - name: ${service}\n            context: frontend/${folder}\n`, "after");
+// Built here, in no registry: Renovate would fail to look it up
+insert(".github/renovate.json5", '        "fiori-launchpad",\n', `        "${service}",\n`, "after");
 
 // ---- The launchpad and the Makefile ----
 
