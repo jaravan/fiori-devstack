@@ -168,4 +168,4 @@ make opa           # make opa GATEWAY=1 after make k8s-up GATEWAY=1
 
 ## Contributing
 
-Issues and pull requests are very welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
+Issues and pull requests are very welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started. Report a security issue privately, as [SECURITY.md](SECURITY.md) describes, not in an issue.

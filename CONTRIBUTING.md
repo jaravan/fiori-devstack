@@ -1,6 +1,6 @@
 # Contributing
 
-Issues and pull requests are welcome. For a bug or a feature, [open an issue](https://github.com/jaravan/fiori-devstack/issues/new/choose) first. The OData server is [odata-prova](https://github.com/jaravan/odata-prova): a server bug, or a `metadata.xml` it can't handle, goes to [its issues](https://github.com/jaravan/odata-prova/issues/new/choose).
+Issues and pull requests are welcome. For a bug or a feature, [open an issue](https://github.com/jaravan/fiori-devstack/issues/new/choose) first. The OData server is [odata-prova](https://github.com/jaravan/odata-prova): a server bug, or a `metadata.xml` it can't handle, goes to [its issues](https://github.com/jaravan/odata-prova/issues/new/choose). A security issue goes in a private report, not an issue: see [SECURITY.md](SECURITY.md).
 
 ## Set up
 
