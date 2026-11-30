@@ -185,6 +185,23 @@
           "data-sap-ui-frameOptions": "allow"
         }, function () {
           sap.ui.getCore().attachInit(function () {
+            // The sandbox puts each application's description in its tile's footer (info). Before
+            // the home page reads them: under the title (subtitle), as a launchpad shows an app's
+            // subTitle. One line, cut off after about 20 characters: keep descriptions short.
+            (function adjustTiles(node) {
+              if (!node || typeof node !== "object") {
+                return;
+              }
+              var properties = node.properties;
+              if (properties && properties.chipId === "sap_ushell_generated_chip_id" && properties.info) {
+                properties.subtitle = properties.info;
+                delete properties.info;
+              }
+              Object.keys(node).forEach(function (key) {
+                adjustTiles(node[key]);
+              });
+            })(window["sap-ushell-config"]);
+
             sap.ushell.Container.createRenderer(true).then(function (renderer) {
               renderer.placeAt("content");
             });
