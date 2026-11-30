@@ -41,6 +41,7 @@
         "spend-fiori-app",
         "books-odata-model",
         "books-fiori-app",
+        "fiori-launchpad",
         "ghcr.io/your-github-user/**",
       ],
       enabled: false,
