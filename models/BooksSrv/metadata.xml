@@ -37,6 +37,7 @@
           <PropertyRef Name="IsActiveEntity"/>
         </Key>
         <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <Property Name="isbn" Type="Edm.String" MaxLength="13"/>
         <Property Name="title" Type="Edm.String" MaxLength="111"/>
         <Property Name="stock" Type="Edm.Int32"/>
         <NavigationProperty Name="author" Type="CatalogService.Authors">
@@ -124,6 +125,11 @@
         <Annotation Term="Common.AddressViaNavigationPath" Bool="true"/>
       </Annotations>
       <Annotations Target="CatalogService.Books">
+        <Annotation Term="Common.SemanticKey">
+          <Collection>
+            <PropertyPath>isbn</PropertyPath>
+          </Collection>
+        </Annotation>
         <Annotation Term="Common.SideEffects" Qualifier="alwaysFetchMessages">
           <Record Type="Common.SideEffectsType">
             <PropertyValue Property="SourceEntities">
@@ -165,6 +171,9 @@
       </Annotations>
       <Annotations Target="CatalogService.Books/ID">
         <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="CatalogService.Books/isbn">
+        <Annotation Term="Core.Immutable" Bool="true"/>
       </Annotations>
       <Annotations Target="CatalogService.Books/IsActiveEntity">
         <Annotation Term="UI.Hidden" Bool="true"/>

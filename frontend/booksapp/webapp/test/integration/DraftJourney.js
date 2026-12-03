@@ -5,6 +5,8 @@
 sap.ui.define(["sap/ui/test/opaQunit"], function (opaTest) {
   "use strict";
   var title = "Villette " + Date.now();
+  // The semantic key, set on create only: 13 digits, unique per run like the title
+  var isbn = "979" + String(Date.now()).slice(-10);
   var chapters = { property: "chapters" };
   var general = { section: "General" };
 
@@ -20,6 +22,9 @@ sap.ui.define(["sap/ui/test/opaQunit"], function (opaTest) {
 
       opaTest("Create a book with a chapter, and save it", function (Given, When, Then) {
         When.onTheList.onTable().iExecuteCreate();
+        // The ISBN can't change after it's created, so Create asks for it first
+        When.onTheObjectPage.onCreateDialog().iChangeDialogField({ property: "Books/isbn" }, isbn);
+        When.onTheObjectPage.onCreateDialog().iExecuteCreate();
         Then.onTheObjectPage.iSeeObjectPageInEditMode();
         When.onTheObjectPage.onForm(general).iChangeField({ property: "title" }, title);
         When.onTheObjectPage.onTable(chapters).iExecuteCreate();

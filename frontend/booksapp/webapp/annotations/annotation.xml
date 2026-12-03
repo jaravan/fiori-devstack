@@ -10,6 +10,7 @@
   </edmx:Reference>
   <edmx:DataServices>
     <Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="local">
+      <Annotations Target="CatalogService.Books/isbn"><Annotation Term="Common.Label" String="ISBN"/></Annotations>
       <Annotations Target="CatalogService.Books/title"><Annotation Term="Common.Label" String="Title"/></Annotations>
       <Annotations Target="CatalogService.Books/stock"><Annotation Term="Common.Label" String="Stock"/></Annotations>
       <Annotations Target="CatalogService.Chapters/title"><Annotation Term="Common.Label" String="Chapter"/></Annotations>
@@ -24,6 +25,8 @@
         </Annotation>
         <Annotation Term="UI.LineItem">
           <Collection>
+            <!-- The semantic key: the list marks your own draft on this column -->
+            <Record Type="UI.DataField"><PropertyValue Property="Value" Path="isbn"/></Record>
             <Record Type="UI.DataField"><PropertyValue Property="Value" Path="title"/></Record>
             <Record Type="UI.DataField"><PropertyValue Property="Value" Path="stock"/></Record>
           </Collection>
@@ -32,6 +35,7 @@
           <Record Type="UI.FieldGroupType">
             <PropertyValue Property="Data">
               <Collection>
+                <Record Type="UI.DataField"><PropertyValue Property="Value" Path="isbn"/></Record>
                 <Record Type="UI.DataField"><PropertyValue Property="Value" Path="title"/></Record>
                 <Record Type="UI.DataField"><PropertyValue Property="Value" Path="stock"/></Record>
               </Collection>

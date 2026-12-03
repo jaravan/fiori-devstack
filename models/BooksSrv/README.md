@@ -5,13 +5,14 @@ container (`books-odata-server`) for the [Books app](../../frontend/booksapp/REA
 (`@odata.draft.enabled`), `Chapters` a composition of it (draft node), and `Authors` an association that isn't
 draft-enabled.
 
-`metadata.xml` is CAP's output, unmodified, for this model:
+`metadata.xml` is CAP's output, unmodified, for this model, in `db/model.cds`:
 
 ```cds
 namespace my;
 using { cuid } from '@sap/cds/common';
 
 entity Books : cuid {
+  isbn     : String(13) @Core.Immutable;
   title    : String(111);
   stock    : Integer;
   author   : Association to Authors;
@@ -26,17 +27,26 @@ entity Authors {
   key ID : Integer;
   name   : String(111);
 }
+```
+
+and this service, in `srv/service.cds`:
+
+```cds
+using my from '../db/model';
 
 service CatalogService {
   @odata.draft.enabled
+  @Common.SemanticKey: [isbn]
   entity Books as projection on my.Books;
   entity Chapters as projection on my.Chapters;
   entity Authors as projection on my.Authors;
 }
 ```
 
-Compiled with `npx -p @sap/cds-dk cds compile <folder> --to edmx` (@sap/cds-dk 10.1.0). The files in `data/` have
-no draft columns, like CAP's: odata-prova serves their rows as active entities.
+Compiled with `npx -p @sap/cds-dk cds compile db srv --to edmx` (@sap/cds-dk 10.1.0). The ISBN is the semantic key:
+the list marks your own draft on it, and it is set when a book is created and can't change after (`Core.Immutable`),
+as Fiori Elements also puts it in the URL. The files in `data/` have no draft columns, like CAP's: odata-prova serves
+their rows as active entities.
 
 ## Its data
 
