@@ -12,7 +12,7 @@ labels:
 # Keep in sync with ODATA_PROVA_VERSION in .env. CI checks it.
 images:
   - name: ghcr.io/jaravan/odata-prova
-    newTag: 1.0.0
+    newTag: 1.0.1
 
 resources:
   - namespace.yml
