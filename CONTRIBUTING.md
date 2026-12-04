@@ -26,5 +26,6 @@ CI runs all of this on every push and pull request, plus kubeconform and kube-li
 ## Changes
 
 - One change per commit, with a [Conventional Commits](https://www.conventionalcommits.org/) message, e.g. `fix(poapp): ...`, `feat(k8s): ...`, `docs(readme): ...`. Say in the body why, not only what.
+- `make add-app` and `make add-service` edit the Compose, Kubernetes, CI and Makefile files at fixed lines ([scripts/add-app.mjs](scripts/add-app.mjs), [add-service.mjs](scripts/add-service.mjs)). CI doesn't run them, so when you change one of those files, run both in a copy of the repo and check the result with `docker compose config` and `kubectl kustomize`.
 - Keep the root README short. Reference material goes in [docs/](docs/) or the component READMEs.
 - Only add third-party files, such as sample metadata or data, if their license allows it, and credit them in [NOTICE](NOTICE).
