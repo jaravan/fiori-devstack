@@ -12,17 +12,18 @@
 //   frontend/launchpad/apps.json             its tile
 //   Makefile                                 <folder>:<port> in ADDED_APPS (images, URLs, make opa)
 // and, if the app has none, a Dockerfile, nginx.conf and .dockerignore in its folder.
+// The app's OData calls go to the server of its data sources' service, SERVICE if given: one
+// added with make add-service, else po-odata-server, which serves MODEL.
 // Nothing is written unless every file can be changed.
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
+import { stack } from "./stack.mjs";
 
-function fail(message) {
-  console.error(`make add-app: ${message}`);
-  process.exit(1);
-}
+const { fail, read, change, insert, append, addToMakefileList, addedServices, hostPort, nodePort, exposeOnKind, write } =
+  stack("add-app");
 
-const [appArg, portArg] = process.argv.slice(2);
+const [appArg, portArg, serviceArg] = process.argv.slice(2);
 const folder = basename((appArg || "").replace(/\/+$/, ""));
 if (!/^[a-z][a-z0-9-]*$/.test(folder)) {
   fail(`APP must be a folder under frontend/ in lowercase letters, digits and dashes, not '${appArg}'`);
@@ -34,26 +35,6 @@ if (!name || name === "launchpad") {
 }
 const service = `${name}-fiori-app`;
 const route = `${folder}.localhost`;
-
-const read = (path) => readFileSync(path, "utf8");
-const changes = new Map();
-const change = (path, update) => changes.set(path, update(changes.get(path) ?? (existsSync(path) ? read(path) : "")));
-
-// Inserts text before or after a line that must be in the file once
-function insert(path, anchor, text, where = "before") {
-  change(path, (content) => {
-    const at = content.indexOf(anchor);
-    if (at < 0 || content.indexOf(anchor, at + 1) >= 0) {
-      fail(`${path} doesn't have '${anchor.trim()}' once, where ${service} goes: add it by hand`);
-    }
-    const index = where === "before" ? at : at + anchor.length;
-    return content.slice(0, index) + text + content.slice(index);
-  });
-}
-
-function append(path, text) {
-  change(path, (content) => content.replace(/\n*$/, "\n") + text);
-}
 
 // ---- The app ----
 
@@ -67,51 +48,65 @@ const compose = read("docker-compose.yml");
 if (new RegExp(`^  ${service}:$`, "m").test(compose) || existsSync(join("k8s", "base", service))) {
   fail(`${service} is in the stack already`);
 }
+if (new RegExp(`^  name: ${folder}$`, "m").test(read("k8s/components/gateway/httproutes.yml"))) {
+  fail(`k8s/components/gateway/httproutes.yml has a route named ${folder} already: rename the folder`);
+}
 const appIds = JSON.parse(read("frontend/launchpad/apps.json"));
 
 // ---- Ports: localhost (Compose and kind) and the NodePort kind maps to it ----
 
-const kindConfig = read("k8s/kind-config.yml");
-const nodeportOverlay = read("k8s/overlays/nodeport/kustomization.yaml");
-const makefile = read("Makefile");
-const usedPorts = new Set([
-  3000, 8090,
-  ...[...compose.matchAll(/"(?:\$\{\w+:-)?(\d+)\}?:\d+"/g)].map((m) => Number(m[1])),
-  ...[...kindConfig.matchAll(/hostPort: (\d+)/g)].map((m) => Number(m[1])),
-  ...[...makefile.matchAll(/^ADDED_APPS :=(.*)$/gm)].flatMap((m) => m[1].trim().split(/\s+/))
-    .filter(Boolean).map((a) => Number(a.split(":")[1]))
-]);
-let port;
-if (portArg) {
-  port = Number(portArg);
-  if (!Number.isInteger(port) || port < 1024 || port > 65535) {
-    fail(`HOST_PORT must be a port from 1024 to 65535, not '${portArg}'`);
+const port = hostPort(portArg, 8080);
+const node = nodePort();
+
+// ---- Its OData servers ----
+
+// Each absolute OData data source goes to the server of its service: the one make add-service
+// added for it, else po-odata-server, which serves MODEL. Its service is SERVICE if given, else
+// the URI's last segment (/sap/opu/odata/sap/YourSrv/ and /odata/v4/YourSrv/ are YourSrv).
+// SERVICE is for URIs that don't end with it, such as RAP's V4 ones (.../srvd/sap/<name>/0001/).
+const services = addedServices();
+const defaultModel = (/^MODEL=(\S+)/m.exec(read(".env")) || [])[1];
+if (serviceArg) {
+  if (!existsSync(join("models", serviceArg, "metadata.xml"))) {
+    fail(`models/${serviceArg}/metadata.xml not found: SERVICE must be a folder under models/`);
   }
-  if (usedPorts.has(port)) {
-    fail(`port ${port} is taken in docker-compose.yml, k8s/kind-config.yml or the Makefile`);
-  }
-} else {
-  port = 8080;
-  while (usedPorts.has(port)) {
-    port++;
+  if (!services.has(serviceArg) && serviceArg !== defaultModel) {
+    fail(`no server serves ${serviceArg}: run make add-service SERVICE=${serviceArg} first, `
+      + `or set MODEL=${serviceArg} in .env`);
   }
 }
-const usedNodePorts = new Set([
-  ...[...kindConfig.matchAll(/containerPort: (\d+)/g)].map((m) => Number(m[1])),
-  ...[...nodeportOverlay.matchAll(/value: (3\d{4})\b/g)].map((m) => Number(m[1]))
-]);
-let nodePort = 30080;
-while (usedNodePorts.has(nodePort)) {
-  nodePort++;
+const sources = [...new Map(Object.values(sapApp.dataSources || {})
+  .filter((source) => (source.type || "OData") === "OData" && typeof source.uri === "string")
+  .filter((source) => source.uri.startsWith("/"))
+  .map((source) => {
+    const uri = source.uri.split("?")[0].replace(/\/*$/, "/");
+    const version = String((source.settings || {}).odataVersion || "2.0").startsWith("4") ? "v4" : "v2";
+    const model = serviceArg || uri.split("/").filter(Boolean).pop();
+    const server = services.has(model) ? services.get(model).server : "po-odata-server";
+    return [uri, { uri, version, model, server }];
+  })).values()];
+const unknown = sources.find((source) => !existsSync(join("models", source.model)));
+if (unknown) {
+  fail(`${unknown.uri} ends in ${unknown.model}, which is no folder under models/: `
+    + `pass SERVICE=<the service's folder> (make add-app APP=${folder} SERVICE=YourSrv)`);
 }
-if (nodePort > 32767) {
-  fail("no NodePort left in 30000-32767");
+const servers = [...new Set(sources.map((source) => source.server))];
+if (!servers.length) {
+  servers.push("po-odata-server");
 }
+// The server of the generated nginx.conf's /odata/: po-odata-server, unless the app has no
+// service there. nginx looks its upstreams up at start, so it names only servers the app waits for.
+const odataServer = servers.includes("po-odata-server") ? "po-odata-server" : servers[0];
 
 // ---- Its Dockerfile, nginx.conf and .dockerignore, if it has none ----
 
 const sample = "frontend/poapp";
 const notes = [];
+for (const source of sources.filter((s) => s.server === "po-odata-server" && s.model !== defaultModel)) {
+  notes.push(`${source.uri} goes to po-odata-server, which serves MODEL (${defaultModel}), not ${source.model}: `
+    + `set MODEL=${source.model} in .env, or give ${source.model} a server of its own with `
+    + `make add-service SERVICE=${source.model} before make add-app`);
+}
 if (!existsSync(join(dir, "Dockerfile"))) {
   const pkgPath = join(dir, "package.json");
   if (!existsSync(pkgPath)) {
@@ -174,7 +169,17 @@ EXPOSE 8080
 
 const nginxPath = join(dir, "nginx.conf");
 if (existsSync(nginxPath)) {
-  if (!/location\s*=\s*\/healthz/.test(read(nginxPath))) {
+  const conf = read(nginxPath);
+  // nginx looks its upstreams up at start: the app waits for each server it names
+  for (const server of [...conf.matchAll(/\b([a-z0-9-]+-odata-server)\b/g)].map((m) => m[1])) {
+    if (!servers.includes(server)) {
+      servers.push(server);
+    }
+  }
+  for (const source of sources.filter((s) => s.server !== "po-odata-server" && !conf.includes(s.server))) {
+    notes.push(`${nginxPath} must send ${source.uri} to ${source.server}:3000/odata/${source.version}/${source.model}/`);
+  }
+  if (!/location\s*=\s*\/healthz/.test(conf)) {
     fail(`${nginxPath} has no /healthz, which the health checks call. Add, in its server block:
     location = /healthz {
         access_log off;
@@ -182,25 +187,19 @@ if (existsSync(nginxPath)) {
     }`);
   }
 } else {
-  let conf = read(join(sample, "nginx.conf"));
+  let conf = read(join(sample, "nginx.conf")).replace("http://po-odata-server:3000;", `http://${odataServer}:3000;`);
   const ui5 = ((manifest["sap.ui5"] || {}).dependencies || {}).minUI5Version;
   if (typeof ui5 === "string" && /^\d+\.\d+\.\d+$/.test(ui5)) {
     conf = conf.replace(/ui5\.sap\.com\/\d+\.\d+\.\d+\//g, `ui5.sap.com/${ui5}/`);
   } else {
     notes.push(`${nginxPath} loads UI5 ${/ui5\.sap\.com\/([\d.]+)\//.exec(conf)[1]}: set it to the app's version`);
   }
-  // Absolute OData URIs other than /odata/...: the server's path for the same service, by its
-  // last segment (/sap/opu/odata/sap/YourSrv/ to /odata/v2/YourSrv/)
-  const locations = Object.values(sapApp.dataSources || {})
-    .filter((source) => (source.type || "OData") === "OData" && typeof source.uri === "string")
-    .filter((source) => source.uri.startsWith("/") && !source.uri.startsWith("/odata/"))
-    .map((source) => {
-      const uri = source.uri.split("?")[0].replace(/\/*$/, "/");
-      const version = String((source.settings || {}).odataVersion || "2.0").startsWith("4") ? "v4" : "v2";
-      const model = uri.split("/").filter(Boolean).pop();
-      notes.push(`${nginxPath} sends ${uri} to /odata/${version}/${model}/ on po-odata-server: the model's folder must be models/${model}`);
-      return `    location ${uri} {\n        proxy_pass http://po-odata-server:3000/odata/${version}/${model}/;\n        proxy_set_header Host $host;\n    }\n\n`;
-    });
+  // The OData URIs that /odata/ doesn't send to the right place as they are: SAP paths, such as
+  // /sap/opu/odata/sap/YourSrv/ (to /odata/v2/YourSrv/, v4 for an OData V4 data source), and the
+  // services of other servers
+  const locations = sources
+    .filter((source) => !(source.uri === `/odata/${source.version}/${source.model}/` && source.server === odataServer))
+    .map((source) => `    location ${source.uri} {\n        proxy_pass http://${source.server}:3000/odata/${source.version}/${source.model}/;\n        proxy_set_header Host $host;\n    }\n\n`);
   if (locations.length) {
     conf = conf.replace("    # UI5 isn't in the build", `${locations.join("")}    # UI5 isn't in the build`);
   }
@@ -210,16 +209,14 @@ if (existsSync(nginxPath)) {
 // ---- Compose ----
 
 insert("docker-compose.yml", "  fiori-launchpad:\n", `  ${service}:
-    # frontend/${folder}, added by make add-app. nginx serves it, and proxies /odata/ to
-    # po-odata-server.
+    # frontend/${folder}, added by make add-app. nginx serves it, and proxies its OData calls
+    # to ${servers.join(" and ")}.
     build: ./frontend/${folder}
     image: ${service}:1.0.0
     ports:
       - "${port}:8080"
     depends_on:
-      po-odata-server:
-        condition: service_healthy
-    healthcheck:
+${servers.map((server) => `      ${server}:\n        condition: service_healthy\n`).join("")}    healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/healthz"]
       interval: 10s
       timeout: 3s
@@ -233,7 +230,7 @@ insert("docker-compose.yml", "  fiori-launchpad:\n", `  ${service}:
 // ---- Kubernetes ----
 
 change(join("k8s", "base", service, "kustomization.yaml"), () => `# frontend/${folder}, added by make add-app: fiori-app with its own names, labels and image
-# (${service}). Its nginx proxies /odata/ to po-odata-server.
+# (${service}). Its nginx proxies its OData calls to ${servers.join(" and ")}.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
@@ -272,19 +269,7 @@ patches:
 `);
 insert("k8s/base/kustomization.yaml", "  # Every app as a tile\n",
   `  # frontend/${folder}, added by make add-app\n  - ${service}\n`);
-append("k8s/overlays/nodeport/kustomization.yaml", `  - target:
-      kind: Service
-      name: ${service}
-    patch: |-
-      - op: add
-        path: /spec/type
-        value: NodePort
-      - op: add
-        path: /spec/ports/0/nodePort
-        value: ${nodePort}
-`);
-insert("k8s/kind-config.yml", "      - containerPort: 30090",
-  `      - containerPort: ${nodePort} # ${service}\n        hostPort: ${port}\n`);
+exposeOnKind(service, node, port);
 append("k8s/components/gateway/httproutes.yml", `---
 # frontend/${folder}, added by make add-app. Its nginx proxies /odata/.
 apiVersion: gateway.networking.k8s.io/v1
@@ -314,29 +299,21 @@ insert(".github/renovate.json5", '        "fiori-launchpad",\n', `        "${ser
 // ---- The launchpad and the Makefile ----
 
 change("frontend/launchpad/apps.json", () => JSON.stringify([...appIds, service], null, 2) + "\n");
-change("Makefile", (content) => {
-  const line = /^ADDED_APPS :=(.*)$/m;
-  if (!line.test(content)) {
-    fail("the Makefile has no 'ADDED_APPS :=' line");
-  }
-  return content.replace(line, (all, apps) => `ADDED_APPS :=${apps.replace(/\s*$/, "")} ${folder}:${port}`);
-});
+addToMakefileList("ADDED_APPS", `${folder}:${port}`);
 
 // ---- Write ----
 
-for (const [path, content] of changes) {
-  mkdirSync(join(path, ".."), { recursive: true });
-  writeFileSync(path, content);
-}
+const written = write();
 
 const tests = existsSync(join(dir, "webapp", "test", "integration", "opaTests.qunit.html"));
 console.log(`Added frontend/${folder} as ${service}:
-${[...changes.keys()].map((path) => `  ${path}`).join("\n")}
+${written.map((path) => `  ${path}`).join("\n")}
 
 On Docker:   http://localhost:${port}/, and as a tile in the launchpad (make start-compose)
-On kind:     http://localhost:${port}/ (NodePort ${nodePort}). An existing cluster gets the port only
+On kind:     http://localhost:${port}/ (NodePort ${node}). An existing cluster gets the port only
              when it's created again: make k8s-down, then make k8s-up
 Gateway:     http://${route}:8090/
+OData:       ${servers.join(", ")}
 OPA tests:   ${tests ? "in make opa and CI" : "none (webapp/test/integration/opaTests.qunit.html)"}`);
 for (const note of notes) {
   console.log(`Note: ${note}`);

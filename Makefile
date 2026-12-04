@@ -1,4 +1,4 @@
-.PHONY: odata-up odata-down mock-data start-odata start-poapp start-compose stop-compose reset-books k8s-images k8s-deploy k8s-gateway-controller k8s-clean k8s-up k8s-down opa add-app
+.PHONY: odata-up odata-down mock-data start-odata start-poapp start-compose stop-compose reset-books k8s-images k8s-deploy k8s-gateway-controller k8s-clean k8s-up k8s-down opa add-app add-service
 
 PORT ?= 3000
 APP_PORT ?= 8080
@@ -65,6 +65,17 @@ MINIKUBE_BUILD := minikube image build -t po-fiori-app:1.0.0 frontend/poapp \
 	$(foreach s,$(SERVER_SAMPLES),&& minikube image build -t $($(s)_PREFIX)-odata-model:1.0.0 --build-opt=opt=build-arg:MODEL=$($(s)_MODEL) models)
 # The OPA test runner of make opa
 UI5_TEST_RUNNER_VERSION ?= 5.14.2
+# The services added with make add-service, as <folder>:<name>:<port>. Each is models/<folder>,
+# served by the container and Service <name>-odata-server, from the model image
+# <name>-odata-model, on localhost:<port> on Docker and kind. make add-service appends to this line.
+ADDED_SERVICES :=
+added_model = $(word 1,$(subst :, ,$(1)))
+added_server = $(word 2,$(subst :, ,$(1)))-odata-server
+added_model_image = $(word 2,$(subst :, ,$(1)))-odata-model
+added_service_port = $(word 3,$(subst :, ,$(1)))
+IMAGES += $(foreach s,$(ADDED_SERVICES),$(call added_model_image,$(s)):1.0.0)
+BUILD += $(foreach s,$(ADDED_SERVICES),&& docker build -q -t $(call added_model_image,$(s)):1.0.0 --build-arg MODEL=$(call added_model,$(s)) models)
+MINIKUBE_BUILD += $(foreach s,$(ADDED_SERVICES),&& minikube image build -t $(call added_model_image,$(s)):1.0.0 --build-opt=opt=build-arg:MODEL=$(call added_model,$(s)) models)
 # The apps added with make add-app, as <folder>:<port>. Each is frontend/<folder>, in the container
 # and Service <folder without its "app" ending>-fiori-app, on localhost:<port> on Docker and kind,
 # and <folder>.localhost:8090 through the Gateway. make add-app appends to this line.
@@ -76,15 +87,17 @@ IMAGES += $(foreach a,$(ADDED_APPS),$(call added_service,$(a)):1.0.0)
 MINIKUBE_BUILD += $(foreach a,$(ADDED_APPS),&& minikube image build -t $(call added_service,$(a)):1.0.0 frontend/$(call added_folder,$(a)))
 # The added apps with OPA tests, for make opa
 ADDED_OPA = $(foreach a,$(ADDED_APPS),$(if $(wildcard frontend/$(call added_folder,$(a))/webapp/test/integration/opaTests.qunit.html),$(a)))
-# make add-app runs in it, so it needs only Docker. Keep in sync with NODE_IMAGE in the apps'
+# make add-app and make add-service run in it, so they need only Docker. Keep in sync with NODE_IMAGE in the apps'
 # Dockerfiles.
 ADD_APP_NODE_IMAGE ?= node:24.22.0-alpine3.24@sha256:44fce696f38ba8c987c4db89954051000bbd05ffd8d8659ba15ed4a8602e937f
 
-# Only the OData server, on Docker
+# Only the OData servers, on Docker: MODEL's and the added services'
 odata-up:
-	@MODEL=$(MODEL) MOCK_ROWS=$(MOCK_ROWS) PORT=$(PORT) docker compose up -d --wait po-odata-server
+	@MODEL=$(MODEL) MOCK_ROWS=$(MOCK_ROWS) PORT=$(PORT) docker compose up -d --wait po-odata-server \
+	  $(foreach s,$(ADDED_SERVICES),$(call added_server,$(s)))
 	@echo "OData V2: http://localhost:$(PORT)/odata/v2/$(MODEL)/"
 	@echo "OData V4: http://localhost:$(PORT)/odata/v4/$(MODEL)/"
+	$(if $(ADDED_SERVICES),@printf 'OData V4: http://localhost:%s/odata/v4/%s/\n' $(foreach s,$(ADDED_SERVICES),$(call added_service_port,$(s)) $(call added_model,$(s))))
 
 odata-down:
 	docker compose down
@@ -115,6 +128,7 @@ start-compose:
 	$(if $(ADDED_APPS),@printf '%-13s http://localhost:%s/\n' $(foreach a,$(ADDED_APPS),"$(call added_folder,$(a)):" $(call added_port,$(a))))
 	@echo "OData V2:     http://localhost:$(PORT)/odata/v2/$(MODEL)/"
 	@echo "OData V4:     http://localhost:$(PORT)/odata/v4/$(MODEL)/"
+	$(if $(ADDED_SERVICES),@printf 'OData V4:     http://localhost:%s/odata/v4/%s/\n' $(foreach s,$(ADDED_SERVICES),$(call added_service_port,$(s)) $(call added_model,$(s))))
 
 stop-compose:
 	docker compose down
@@ -163,6 +177,8 @@ k8s-deploy:
 	    $(foreach s,$(SAMPLES),"$($(s)_NAME):" $($(s)_PREFIX) $($(s)_PORT) $($(s)_PORT) '$($(s)_PAGE)');) \
 	  $(if $(ADDED_APPS),printf '%-16s kubectl -n $(NS) port-forward svc/%s %s:8080$(comma) then http://localhost:%s/\n' \
 	    $(foreach a,$(ADDED_APPS),"$(call added_folder,$(a)):" $(call added_service,$(a)) $(call added_port,$(a)) $(call added_port,$(a)));) \
+	  $(if $(ADDED_SERVICES),printf '%-16s kubectl -n $(NS) port-forward svc/%s %s:3000$(comma) then http://localhost:%s/odata/v4/%s/\n' \
+	    $(foreach s,$(ADDED_SERVICES),"$(call added_model,$(s)):" $(call added_server,$(s)) $(call added_service_port,$(s)) $(call added_service_port,$(s)) $(call added_model,$(s)));) \
 	fi
 
 # The stack on a local kind cluster, created once and reused. The apps are on localhost through
@@ -184,12 +200,15 @@ ifdef GATEWAY
 	$(if $(SAMPLES),@printf '  %-16s http://%sapp.localhost:8090/%s\n' $(foreach s,$(SAMPLES),"$($(s)_NAME):" $($(s)_PREFIX) '$($(s)_PAGE)'))
 	$(if $(ADDED_APPS),@printf '  %-16s http://%s.localhost:8090/\n' $(foreach a,$(ADDED_APPS),"$(call added_folder,$(a)):" $(call added_folder,$(a))))
 	@echo "  OData:           http://odata.localhost:8090/odata/v4/$(MODEL)/"
+	$(if $(ADDED_SERVICES),@printf '  OData:           http://odata.localhost:8090/odata/v4/%s/\n' $(foreach s,$(ADDED_SERVICES),$(call added_model,$(s))))
 	@echo "Directly:"
 	@echo "  Launchpad:       http://localhost:8084/"
 	@echo "  Fiori PO app:    http://localhost:8080/index.html"
 	@echo "  Fiori PO app V4: http://localhost:8081/index.html"
 	$(if $(SAMPLES),@printf '  %-16s http://localhost:%s/%s\n' $(foreach s,$(SAMPLES),"$($(s)_NAME):" $($(s)_KIND_PORT) '$($(s)_PAGE)'))
 	$(if $(ADDED_APPS),@printf '  %-16s http://localhost:%s/\n' $(foreach a,$(ADDED_APPS),"$(call added_folder,$(a)):" $(call added_port,$(a))))
+	@echo "  OData:           http://localhost:3000/odata/v4/$(MODEL)/"
+	$(if $(ADDED_SERVICES),@printf '  OData:           http://localhost:%s/odata/v4/%s/\n' $(foreach s,$(ADDED_SERVICES),$(call added_service_port,$(s)) $(call added_model,$(s))))
 else
 	$(MAKE) --no-print-directory k8s-deploy OVERLAY=nodeport
 	@echo "Launchpad:       http://localhost:8084/"
@@ -197,6 +216,8 @@ else
 	@echo "Fiori PO app V4: http://localhost:8081/index.html"
 	$(if $(SAMPLES),@printf '%-16s http://localhost:%s/%s\n' $(foreach s,$(SAMPLES),"$($(s)_NAME):" $($(s)_KIND_PORT) '$($(s)_PAGE)'))
 	$(if $(ADDED_APPS),@printf '%-16s http://localhost:%s/\n' $(foreach a,$(ADDED_APPS),"$(call added_folder,$(a)):" $(call added_port,$(a))))
+	@echo "OData:           http://localhost:3000/odata/v4/$(MODEL)/"
+	$(if $(ADDED_SERVICES),@printf 'OData:           http://localhost:%s/odata/v4/%s/\n' $(foreach s,$(ADDED_SERVICES),$(call added_service_port,$(s)) $(call added_model,$(s))))
 endif
 
 k8s-down:
@@ -225,8 +246,19 @@ opa:
 
 # Adds the Fiori app in frontend/$(APP) to the stack, as is: Compose, Kubernetes, the Gateway, CI
 # and the launchpad's tiles (scripts/add-app.mjs). Gives the app a Dockerfile and nginx.conf if it
-# has none. HOST_PORT picks its port on localhost, else it gets the next free one.
+# has none. HOST_PORT picks its port on localhost, else it gets the next free one. Its OData calls
+# go to the server of its service, SERVICE or else the one its manifest's URIs end with: a server
+# from make add-service, else the server of MODEL.
 add-app:
-	@test -n "$(APP)" || { echo "Usage: make add-app APP=<folder under frontend/> [HOST_PORT=<port>]"; exit 1; }
+	@test -n "$(APP)" || { echo "Usage: make add-app APP=<folder under frontend/> [HOST_PORT=<port>] [SERVICE=<folder under models/>]"; exit 1; }
 	@docker run --rm --user "$$(id -u):$$(id -g)" -v "$(CURDIR):/repo" -w /repo $(ADD_APP_NODE_IMAGE) \
-	  node scripts/add-app.mjs "$(APP)" $(HOST_PORT)
+	  node scripts/add-app.mjs "$(APP)" "$(HOST_PORT)" "$(SERVICE)"
+
+# Gives the OData service in models/$(SERVICE) a server of its own, next to the one of MODEL:
+# Compose, Kubernetes, the Gateway and CI (scripts/add-service.mjs). make add-app then sends the
+# calls of the service's apps there. HOST_PORT picks its port on localhost, else it gets the next
+# free one from 3001.
+add-service:
+	@test -n "$(SERVICE)" || { echo "Usage: make add-service SERVICE=<folder under models/> [HOST_PORT=<port>]"; exit 1; }
+	@docker run --rm --user "$$(id -u):$$(id -g)" -v "$(CURDIR):/repo" -w /repo $(ADD_APP_NODE_IMAGE) \
+	  node scripts/add-service.mjs "$(SERVICE)" $(HOST_PORT)
