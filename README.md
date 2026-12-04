@@ -93,6 +93,16 @@ make odata-up MODEL=YourSrv      # serves your edited files
 
 It never overwrites a file. Delete one to have that entity set generated again.
 
+### More than one service
+
+`MODEL` is the main server's service, on port 3000. To serve another one too, put it under `models/` and give it a server of its own:
+
+```sh
+make add-service SERVICE=OtherSrv
+```
+
+It gets the next free port from 3001, on Compose and kind. Run it before you add the service's apps ([more](docs/adding-an-app.md#add-a-service)).
+
 ## Use your own app
 
 Start the server with your service, and point your app at it. In a Fiori tools app, that's the backend in `ui5.yaml`:
@@ -117,7 +127,7 @@ make start-compose
 
 That's it: your app is a tile in the launchpad, and on its own port, the next free one from 8085. Kubernetes, the Gateway and CI pick it up too, and its OPA tests, if it has any, run with the others.
 
-It just needs a `webapp/manifest.json` and a `package.json` with a `build` script, as SAP Fiori tools apps have. [docs/adding-an-app.md](docs/adding-an-app.md) shows what it changes, and how to remove an app again.
+It just needs a `webapp/manifest.json` and a `package.json` with a `build` script, as SAP Fiori tools apps have. Its OData calls go to the server of its service, found from its `manifest.json` or given with `SERVICE=YourSrv`. [docs/adding-an-app.md](docs/adding-an-app.md) shows what it changes, and how to remove an app again.
 
 ## Start a project from it
 
@@ -153,7 +163,7 @@ The apps are on the same URLs as with Compose, so stop one before starting the o
 - [frontend/spendapp](frontend/spendapp/README.md) - the analytics sample
 - [frontend/booksapp](frontend/booksapp/README.md) - the draft sample, on [models/BooksSrv](models/BooksSrv/README.md)
 - [frontend/launchpad](frontend/launchpad/) - the launchpad
-- [scripts/add-app.mjs](scripts/add-app.mjs) - `make add-app`
+- [scripts/add-app.mjs](scripts/add-app.mjs) and [add-service.mjs](scripts/add-service.mjs) - `make add-app` and `make add-service`
 - [k8s](k8s/) - the Kustomize manifests ([docs/kubernetes.md](docs/kubernetes.md))
 
 ## Tests and CI
