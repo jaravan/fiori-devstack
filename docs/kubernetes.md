@@ -22,6 +22,8 @@ The fastest way in is [`make k8s-up`](../README.md#on-kubernetes): it creates a 
 | Analytics sample    | http://localhost:8082/index.html | http://localhost:8082/odata/v4/PurchaseOrderSrv/ |
 | Draft sample        | http://localhost:8083/index.html | http://localhost:8083/odata/v4/BooksSrv/         |
 
+The OData server is on http://localhost:3000/odata/v4/PurchaseOrderSrv/ too.
+
 - Stop Compose first (`make stop-compose`): both use these ports.
 - Rerun `make k8s-up` to redeploy after a change.
 - `make k8s-up MODEL=YourSrv` serves your own model. The purchase order apps and the analytics sample are built for `PurchaseOrderSrv`, so with another model, call the OData endpoints directly or point your own app at them. The draft sample keeps serving `BooksSrv` either way.
