@@ -176,7 +176,8 @@
         // data-sap-ui-frameOptions="allow" is not secure: test environments only
         load("/resources/sap-ui-core.js", {
           id: "sap-ui-bootstrap",
-          "data-sap-ui-libs": "sap.m,sap.ui.core,sap.ushell",
+          // sap.ui.fl and sap.fe.macros: see waitForFlexChangeHandlers below
+          "data-sap-ui-libs": "sap.m,sap.ui.core,sap.ushell,sap.ui.fl,sap.fe.macros",
           "data-sap-ui-async": "true",
           "data-sap-ui-preload": "async",
           "data-sap-ui-theme": "sap_horizon",
@@ -202,7 +203,41 @@
               });
             })(window["sap-ushell-config"]);
 
-            sap.ushell.Container.createRenderer(true).then(function (renderer) {
+            // A V4 app opened with filters (a navigation's sap-xapp-state or URL parameters) puts
+            // them on its filter bar as flex changes. sap.ui.fl registers the change handlers for
+            // them only when an app starts, a timer later: when the browser builds the app's page
+            // first (often in Firefox, on a reload), the changes fail and the filters are lost.
+            // So flex starts here, and the shell waits until the filter bar's handler is there
+            // (about 10 ms). Private sap.ui.fl modules: check this on a UI5 upgrade.
+            function waitForFlexChangeHandlers() {
+              return new Promise(function (resolve) {
+                sap.ui.require([
+                  "sap/ui/fl/apply/_internal/changeHandlers/ChangeHandlerStorage",
+                  "sap/ui/fl/apply/_internal/init"
+                ], function (ChangeHandlerStorage) {
+                  var start = Date.now();
+                  var modifier = { getChangeHandlerModulePath: function () {} };
+                  (function check() {
+                    ChangeHandlerStorage.getChangeHandler("addCondition", "sap.fe.macros.controls.FilterBar",
+                      null, modifier, "USER").then(resolve, function () {
+                      if (Date.now() - start > 5000) {
+                        // Don't hold the launchpad back: the race is back, nothing else
+                        console.warn("Launchpad: flex change handlers not registered after 5 s");
+                        resolve();
+                      } else {
+                        setTimeout(check, 10);
+                      }
+                    });
+                  })();
+                }, function () {
+                  resolve();
+                });
+              });
+            }
+
+            waitForFlexChangeHandlers().then(function () {
+              return sap.ushell.Container.createRenderer(true);
+            }).then(function (renderer) {
               renderer.placeAt("content");
             });
           });

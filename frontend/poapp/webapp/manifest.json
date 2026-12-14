@@ -101,6 +101,15 @@
       "config": {},
       "routes": [],
       "targets": {}
+    },
+    "extends": {
+      "extensions": {
+        "sap.ui.controllerExtensions": {
+          "sap.suite.ui.generic.template.ObjectPage.view.Details": {
+            "controllerName": "p2p.poapp.ext.controller.ObjectPageExt"
+          }
+        }
+      }
     }
   },
   "sap.ui.generic.app": {
