@@ -142,8 +142,10 @@
                                 <Record Type="UI.DataField">
                                     <PropertyValue Property="Value" Path="PurchaseOrderId"/>
                                 </Record>
-                                <Record Type="UI.DataField">
+                                <Record Type="UI.DataFieldWithIntentBasedNavigation">
                                     <PropertyValue Property="Value" Path="Supplier"/>
+                                    <PropertyValue Property="SemanticObject" String="p2p_poappv4"/>
+                                    <PropertyValue Property="Action" String="display"/>
                                 </Record>
                                 <Record Type="UI.DataField">
                                     <PropertyValue Property="Value" Path="CompanyCode"/>
