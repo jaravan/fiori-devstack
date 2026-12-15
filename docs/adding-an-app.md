@@ -85,7 +85,7 @@ location = /healthz {
 If it has neither, `make add-app` writes them, from `frontend/poapp`'s:
 
 - **Dockerfile.** Installs with the app's lock file (Yarn, pnpm or npm), runs its `build` script, and serves the folder the build writes (`--dest`, or `dist`). Also writes a `.dockerignore`.
-- **nginx.conf.** Loads UI5 from SAP's CDN at the app's `minUI5Version`, and proxies the app's OData calls to the server of its service. A service on another path, such as `/sap/opu/odata/sap/YourSrv/`, goes to `/odata/v2/YourSrv/` (`v4` for an OData V4 data source), so the model's folder must be `models/YourSrv`.
+- **nginx.conf.** Loads UI5 from SAP's CDN at the app's `minUI5Version`, and proxies the app's OData calls to the server of its service. A service on another path, such as `/sap/opu/odata/sap/YourSrv/`, goes to `/odata/v2/YourSrv/` (`v4` for an OData V4 data source), so the model's folder must be `models/YourSrv`. A VAN annotation file from the catalog service, `/sap/opu/odata/IWFND/CATALOGSERVICE;v=2/...`, goes to the same server as it is: put the file in `models/YourSrv/annotations/` ([Use your own app](../README.md#use-your-own-app)).
 
 Review both and commit them with the app: they're the app's files from then on.
 

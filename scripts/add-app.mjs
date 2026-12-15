@@ -90,7 +90,20 @@ if (unknown) {
   fail(`${unknown.uri} ends in ${unknown.model}, which is no folder under models/: `
     + `pass SERVICE=<the service's folder> (make add-app APP=${folder} SERVICE=YourSrv)`);
 }
-const servers = [...new Set(sources.map((source) => source.server))];
+// A V2 app on a Gateway service may load a VAN annotation file from SAP's catalog service
+// (/sap/opu/odata/IWFND/CATALOGSERVICE;v=2/Annotations(...)/$value/). odata-prova answers that
+// path itself, from the model's annotations/ folder: it goes to the server of the data source
+// that names the file.
+const catalogPath = /^\/sap\/opu\/odata\/iwfnd\/catalogservice;/i;
+const dataSources = sapApp.dataSources || {};
+const catalogServers = [...new Set(Object.entries(dataSources)
+  .filter(([, source]) => source.type === "ODataAnnotation" && catalogPath.test(String(source.uri || "")))
+  .map(([name]) => {
+    const owner = Object.values(dataSources).find((source) => ((source.settings || {}).annotations || []).includes(name));
+    const uri = owner && typeof owner.uri === "string" ? owner.uri.split("?")[0].replace(/\/*$/, "/") : undefined;
+    return (sources.find((source) => source.uri === uri) || sources[0] || { server: "po-odata-server" }).server;
+  }))];
+const servers = [...new Set([...sources.map((source) => source.server), ...catalogServers])];
 if (!servers.length) {
   servers.push("po-odata-server");
 }
@@ -102,6 +115,10 @@ const odataServer = servers.includes("po-odata-server") ? "po-odata-server" : se
 
 const sample = "frontend/poapp";
 const notes = [];
+if (catalogServers.length > 1) {
+  notes.push(`its VAN annotation files are on ${catalogServers.join(" and ")}: nginx.conf sends the catalog `
+    + `service to ${catalogServers[0]}, so put every VAN file in that server's model`);
+}
 for (const source of sources.filter((s) => s.server === "po-odata-server" && s.model !== defaultModel)) {
   notes.push(`${source.uri} goes to po-odata-server, which serves MODEL (${defaultModel}), not ${source.model}: `
     + `set MODEL=${source.model} in .env, or give ${source.model} a server of its own with `
@@ -179,6 +196,10 @@ if (existsSync(nginxPath)) {
   for (const source of sources.filter((s) => s.server !== "po-odata-server" && !conf.includes(s.server))) {
     notes.push(`${nginxPath} must send ${source.uri} to ${source.server}:3000/odata/${source.version}/${source.model}/`);
   }
+  if (catalogServers.length && !/catalogservice/i.test(conf)) {
+    notes.push(`${nginxPath} must send /sap/opu/odata/IWFND/CATALOGSERVICE to ${catalogServers[0]}:3000, as is, `
+      + `for the app's VAN annotation file`);
+  }
   if (!/location\s*=\s*\/healthz/.test(conf)) {
     fail(`${nginxPath} has no /healthz, which the health checks call. Add, in its server block:
     location = /healthz {
@@ -200,6 +221,10 @@ if (existsSync(nginxPath)) {
   const locations = sources
     .filter((source) => !(source.uri === `/odata/${source.version}/${source.model}/` && source.server === odataServer))
     .map((source) => `    location ${source.uri} {\n        proxy_pass http://${source.server}:3000/odata/${source.version}/${source.model}/;\n        proxy_set_header Host $host;\n    }\n\n`);
+  // The catalog service's path, as is, for the VAN. nginx matches it case-insensitively, as Gateway does.
+  if (catalogServers.length) {
+    locations.push(`    location ~* "^/sap/opu/odata/iwfnd/catalogservice;" {\n        proxy_pass http://${catalogServers[0]}:3000;\n        proxy_set_header Host $host;\n    }\n\n`);
+  }
   if (locations.length) {
     conf = conf.replace("    # UI5 isn't in the build", `${locations.join("")}    # UI5 isn't in the build`);
   }
