@@ -34,7 +34,16 @@ MODEL=YourSrv
   }
   ```
 
-  Use `/odata/v4/YourSrv/` for a V4 app. For `yarn start` outside the containers, [Use your own app](../README.md#use-your-own-app) shows the same mapping for `ui5.yaml`.
+  Use `/odata/v4/YourSrv/` for a V4 app. If it loads a VAN annotation file from the catalog service, put the file in `models/YourSrv/annotations/` and send that path to the server as it is:
+
+  ```nginx
+  location ~* "^/sap/opu/odata/iwfnd/catalogservice;" {
+      proxy_pass http://po-odata-server:3000;
+      proxy_set_header Host $host;
+  }
+  ```
+
+  For `yarn start` outside the containers, [Use your own app](../README.md#use-your-own-app) shows the same mapping for `ui5.yaml`.
 
 The `po-` names of the containers, Deployments and Services can stay; they don't show up in the apps. If you rename them, `grep -rn po-fiori-app` lists every place.
 

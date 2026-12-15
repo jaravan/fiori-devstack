@@ -72,6 +72,7 @@ models/YourSrv/
   metadata.xml         # the service's $metadata, V2 or V4
   data/                # optional: one file per entity set, the rest get mock data
     YourEntitySet.csv  # a header row, ; or , separated (JSON works too)
+  annotations/         # optional: annotation files merged into $metadata, such as the VAN file
 ```
 
 ```sh
@@ -110,11 +111,13 @@ Start the server with your service, and point your app at it. In a Fiori tools a
 ```yaml
 backend:
   - path: /sap/opu/odata/sap/YourSrv
-    pathReplace: /odata/v2/YourSrv   # /odata/v4/YourSrv for a V4 app
+    pathReplace: /odata/v2/YourSrv # /odata/v4/YourSrv for a V4 app
+    url: http://localhost:3000
+  - path: /sap/opu/odata/IWFND/CATALOGSERVICE # a V2 app's VAN annotation file
     url: http://localhost:3000
 ```
 
-Your app keeps requesting its usual path, so the app itself doesn't change. No proxy? The server sends CORS headers, so your app can call it directly too. One thing to know: the server serves the service and its `$metadata`, but not annotations from a system's catalog service. Annotation files in your app work as usual.
+Your app keeps requesting its usual path, so the app itself doesn't change. No proxy? The server sends CORS headers, so your app can call it directly too. The server answers the catalog service with the VAN file in `models/YourSrv/annotations/`, or without one, with the annotations in `$metadata`. Annotation files in your app work as usual.
 
 ## Add an app
 
